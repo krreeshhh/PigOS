@@ -1,8 +1,8 @@
 # ==============================================================================
-# Realtek RTL8852BE PCIe Wi-Fi Controller Power Management & ASPM Prevention
+# Realtek RTL8852BE PCIe Wi-Fi Controller Power Management & D3cold Prevention
 # ==============================================================================
 # Prevents PCI power management from forcing the RTL8852BE into D3cold on AMD Zen
-# platforms, and disables PCIe Link ASPM states (L1/L1SS/CLKPM) which cause
-# TLP/DLLP bus errors and RF crystal oscillator desynchronization lockups.
+# platforms. Link ASPM and CLKREQ are safely managed at driver probe via rtw89.conf
+# to avoid live PCIe link retraining collisions and BadTLP bus lockups.
 
-ACTION=="add|change", SUBSYSTEM=="pci", ATTR{vendor}=="0x10ec", ATTR{device}=="0xb852", ATTR{d3cold_allowed}="0", ATTR{power/control}="on", ATTR{link/l1_aspm}="0", ATTR{link/l1_1_aspm}="0", ATTR{link/l1_2_aspm}="0", ATTR{link/clkpm}="0"
+ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x10ec", ATTR{device}=="0xb852", ATTR{d3cold_allowed}="0", ATTR{power/control}="on"

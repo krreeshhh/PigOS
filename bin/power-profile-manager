@@ -156,29 +156,16 @@ notify_desktop() {
 }
 
 ensure_wifi_stability() {
-    # Keep Realtek RTL8852BE stable by enforcing disable_ps_mode, disable_aspm_l1/l1ss, and disable_clkreq
-    if [ -w /sys/module/rtw89_core/parameters/disable_ps_mode ]; then
-        echo "Y" > /sys/module/rtw89_core/parameters/disable_ps_mode 2>/dev/null || true
-    fi
-    if [ -w /sys/module/rtw89_pci/parameters/disable_aspm_l1 ]; then
-        echo "Y" > /sys/module/rtw89_pci/parameters/disable_aspm_l1 2>/dev/null || true
-    fi
-    if [ -w /sys/module/rtw89_pci/parameters/disable_aspm_l1ss ]; then
-        echo "Y" > /sys/module/rtw89_pci/parameters/disable_aspm_l1ss 2>/dev/null || true
-    fi
-    if [ -w /sys/module/rtw89_pci/parameters/disable_clkreq ]; then
-        echo "Y" > /sys/module/rtw89_pci/parameters/disable_clkreq 2>/dev/null || true
-    fi
-    # Disable hardware PCIe Link ASPM and Clock PM states
-    if [ -d /sys/bus/pci/devices/0000:03:00.0/link ]; then
-        for link_file in /sys/bus/pci/devices/0000:03:00.0/link/*; do
-            if [ -w "$link_file" ]; then
-                echo 0 > "$link_file" 2>/dev/null || true
-            fi
-        done
-    fi
+    # Keep Realtek RTL8852BE stable by preventing D3cold sleep
+    # NOTE: Never write to /sys/bus/pci/devices/.../link/* while interface is active;
+    # dynamic PCIe link retraining causes BadTLP bus errors and firmware lockups.
+    # ASPM L1/L1SS and CLKREQ are handled natively at driver probe time via rtw89.conf.
     if [ -w /sys/bus/pci/devices/0000:03:00.0/d3cold_allowed ]; then
-        echo 0 > /sys/bus/pci/devices/0000:03:00.0/d3cold_allowed 2>/dev/null || true
+        local cur_d3
+        cur_d3="$(cat /sys/bus/pci/devices/0000:03:00.0/d3cold_allowed 2>/dev/null || echo "0")"
+        if [ "$cur_d3" != "0" ]; then
+            echo 0 > /sys/bus/pci/devices/0000:03:00.0/d3cold_allowed 2>/dev/null || true
+        fi
     fi
 }
 
@@ -218,14 +205,13 @@ apply_battery_profile() {
         echo " -> NVIDIA dGPU Clocks: Locked to 210-1200 MHz (prevents transient brownouts)"
     fi
 
-    # 5. PCIe ASPM & Wi-Fi Stability (Keep default to prevent Realtek RTL8852BE Wi-Fi PCIe link corruptions)
+    # 5. PCIe ASPM Policy (Keep default to prevent Realtek RTL8852BE Wi-Fi PCIe link corruptions)
     if [ -f /sys/module/pcie_aspm/parameters/policy ]; then
         if ! grep -q '\[default\]' /sys/module/pcie_aspm/parameters/policy 2>/dev/null; then
             echo "default" > /sys/module/pcie_aspm/parameters/policy 2>/dev/null || true
             echo " -> PCIe ASPM: default (prevents Wi-Fi PCIe bus errors)"
         fi
     fi
-    ensure_wifi_stability
 
     # 6. Audio Codec Power Saving (turn off DAC/amp after 1s of silence)
     if [ -f /sys/module/snd_hda_intel/parameters/power_save ]; then
@@ -299,14 +285,13 @@ apply_ac_profile() {
         echo " -> NVIDIA dGPU Clocks: Reset to full boost (up to 2100 MHz)"
     fi
 
-    # 5. Restore PCIe ASPM policy & maintain Wi-Fi stability
+    # 5. Restore PCIe ASPM policy
     if [ -f /sys/module/pcie_aspm/parameters/policy ]; then
         if ! grep -q '\[default\]' /sys/module/pcie_aspm/parameters/policy 2>/dev/null; then
             echo "default" > /sys/module/pcie_aspm/parameters/policy 2>/dev/null || true
             echo " -> PCIe ASPM: default"
         fi
     fi
-    ensure_wifi_stability
 
     # 6. Audio Codec Power Saving restore
     if [ -f /sys/module/snd_hda_intel/parameters/power_save ]; then
@@ -369,13 +354,23 @@ wifi.powersave = 2
 EOF
     echo " -> Created /etc/NetworkManager/conf.d/default-wifi-powersave-off.conf"
 
-    # 3. Apply live module parameters directly to running kernel (no reboot required)
+    # 3. Create persistent udev rule for RTL8852BE (D3cold prevention on device add only)
+    mkdir -p /etc/udev/rules.d
+    cat <<'EOF' > /etc/udev/rules.d/99-rtl8852be-pci.rules
+# Realtek RTL8852BE PCIe Wi-Fi Controller Power Management & D3cold Prevention
+# Prevents PCI power management from forcing RTL8852BE into D3cold on AMD Zen platforms.
+ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x10ec", ATTR{device}=="0xb852", ATTR{d3cold_allowed}="0", ATTR{power/control}="on"
+EOF
+    udevadm control --reload-rules 2>/dev/null || true
+    echo " -> Created /etc/udev/rules.d/99-rtl8852be-pci.rules"
+
+    # 4. Apply live parameters (no PCIe link retraining)
     ensure_wifi_stability
     echo " -> Live sysfs: rtw89_core disable_ps_mode = $(cat /sys/module/rtw89_core/parameters/disable_ps_mode 2>/dev/null || echo 'N/A')"
     echo " -> Live sysfs: rtw89_pci disable_aspm_l1 = $(cat /sys/module/rtw89_pci/parameters/disable_aspm_l1 2>/dev/null || echo 'N/A')"
     echo " -> Live sysfs: rtw89_pci disable_aspm_l1ss = $(cat /sys/module/rtw89_pci/parameters/disable_aspm_l1ss 2>/dev/null || echo 'N/A')"
 
-    # 4. Reload NetworkManager configuration
+    # 5. Reload NetworkManager configuration
     if command -v nmcli >/dev/null 2>&1; then
         nmcli general reload 2>/dev/null || true
         echo " -> NetworkManager configuration reloaded"
