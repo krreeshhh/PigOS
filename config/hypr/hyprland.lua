@@ -343,6 +343,16 @@ hl.bind("CTRL + ALT + Delete", hl.dsp.exec_cmd("qs -p " .. home .. "/.config/qui
 hl.bind(mainMod .. " + W",     hl.dsp.exec_cmd(wallpaperPicker))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))    -- dwindle only
+hl.bind(mainMod .. " + F", function()
+    local win = hl.get_active_window()
+    if not win then return end
+    local wasFloating = win.floating
+    hl.dispatch(hl.dsp.window.float({ action = "toggle" }))
+    if not wasFloating then
+        hl.dispatch(hl.dsp.window.resize({ x = 600, y = 600, relative = false }))
+        hl.dispatch(hl.dsp.window.center())
+    end
+end)
 
 -- Move focus with mainMod + arrow keys
 hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))
