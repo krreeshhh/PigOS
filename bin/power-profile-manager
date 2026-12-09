@@ -80,20 +80,30 @@ set_display_refresh() {
                 [ -n "$mon" ] || continue
 
                 if [ "$hz" = "max" ]; then
+                    local lua_cmd="hl.monitor({output=\"${mon}\", mode=\"preferred\", position=\"auto\", scale=\"1\"})"
                     if [ "$(id -u)" -eq 0 ]; then
+                        sudo -u "$user_name" HYPRLAND_INSTANCE_SIGNATURE="$sig" XDG_RUNTIME_DIR="$uid_dir" \
+                            hyprctl eval "$lua_cmd" >/dev/null 2>&1 || \
                         sudo -u "$user_name" HYPRLAND_INSTANCE_SIGNATURE="$sig" XDG_RUNTIME_DIR="$uid_dir" \
                             hyprctl keyword monitor "${mon},preferred,auto,1" >/dev/null 2>&1 || true
                     else
+                        HYPRLAND_INSTANCE_SIGNATURE="$sig" XDG_RUNTIME_DIR="$uid_dir" \
+                            hyprctl eval "$lua_cmd" >/dev/null 2>&1 || \
                         HYPRLAND_INSTANCE_SIGNATURE="$sig" XDG_RUNTIME_DIR="$uid_dir" \
                             hyprctl keyword monitor "${mon},preferred,auto,1" >/dev/null 2>&1 || true
                     fi
                 else
                     local res
                     res="$(sudo -u "$user_name" HYPRLAND_INSTANCE_SIGNATURE="$sig" XDG_RUNTIME_DIR="$uid_dir" hyprctl monitors 2>/dev/null | grep -A 2 "Monitor $mon" | grep -oP '[0-9]+x[0-9]+' | head -n 1 || echo "1920x1080")"
+                    local lua_cmd="hl.monitor({output=\"${mon}\", mode=\"${res}@${hz}\", position=\"auto\", scale=\"1\"})"
                     if [ "$(id -u)" -eq 0 ]; then
+                        sudo -u "$user_name" HYPRLAND_INSTANCE_SIGNATURE="$sig" XDG_RUNTIME_DIR="$uid_dir" \
+                            hyprctl eval "$lua_cmd" >/dev/null 2>&1 || \
                         sudo -u "$user_name" HYPRLAND_INSTANCE_SIGNATURE="$sig" XDG_RUNTIME_DIR="$uid_dir" \
                             hyprctl keyword monitor "${mon},${res}@${hz},auto,1" >/dev/null 2>&1 || true
                     else
+                        HYPRLAND_INSTANCE_SIGNATURE="$sig" XDG_RUNTIME_DIR="$uid_dir" \
+                            hyprctl eval "$lua_cmd" >/dev/null 2>&1 || \
                         HYPRLAND_INSTANCE_SIGNATURE="$sig" XDG_RUNTIME_DIR="$uid_dir" \
                             hyprctl keyword monitor "${mon},${res}@${hz},auto,1" >/dev/null 2>&1 || true
                     fi
@@ -155,18 +165,59 @@ notify_desktop() {
     done
 }
 
-ensure_wifi_stability() {
-    # Keep Realtek RTL8852BE stable by preventing D3cold sleep
-    # NOTE: Never write to /sys/bus/pci/devices/.../link/* while interface is active;
-    # dynamic PCIe link retraining causes BadTLP bus errors and firmware lockups.
-    # ASPM L1/L1SS and CLKREQ are handled natively at driver probe time via rtw89.conf.
-    if [ -w /sys/bus/pci/devices/0000:03:00.0/d3cold_allowed ]; then
-        local cur_d3
-        cur_d3="$(cat /sys/bus/pci/devices/0000:03:00.0/d3cold_allowed 2>/dev/null || echo "0")"
-        if [ "$cur_d3" != "0" ]; then
-            echo 0 > /sys/bus/pci/devices/0000:03:00.0/d3cold_allowed 2>/dev/null || true
+find_rtw89_pci_dev() {
+    local d
+    for d in /sys/bus/pci/devices/*; do
+        [ -f "$d/vendor" ] && [ -f "$d/device" ] || continue
+        if [ "$(cat "$d/vendor" 2>/dev/null)" = "0x10ec" ] && [ "$(cat "$d/device" 2>/dev/null)" = "0xb852" ]; then
+            echo "$d"
+            return 0
         fi
+    done
+    return 1
+}
+
+ensure_wifi_stability() {
+    # Keep Realtek RTL8852BE stable by preventing D3cold sleep and runtime PM suspend.
+    # NOTE: Never write to /sys/bus/pci/devices/.../link/* or pcie_aspm/parameters/policy
+    # while interface is active; dynamic PCIe link retraining causes BadTLP bus errors and firmware lockups.
+    # ASPM L1/L1SS and CLKREQ are handled natively at driver probe time via rtw89.conf.
+    local wifi_dev pci_dev parent_dev
+    wifi_dev="$(find_rtw89_pci_dev || true)"
+    if [ -n "$wifi_dev" ]; then
+        parent_dev="$(dirname "$(readlink -f "$wifi_dev")")"
+        for pci_dev in "$wifi_dev" "$parent_dev"; do
+            if [ -w "$pci_dev/d3cold_allowed" ]; then
+                local cur_d3
+                cur_d3="$(cat "$pci_dev/d3cold_allowed" 2>/dev/null || echo "0")"
+                [ "$cur_d3" != "0" ] && echo 0 > "$pci_dev/d3cold_allowed" 2>/dev/null || true
+            fi
+            if [ -w "$pci_dev/power/control" ]; then
+                local cur_pc
+                cur_pc="$(cat "$pci_dev/power/control" 2>/dev/null || echo "on")"
+                [ "$cur_pc" != "on" ] && echo "on" > "$pci_dev/power/control" 2>/dev/null || true
+            fi
+        done
     fi
+
+    # Enforce 802.11 power_save off on wireless interfaces
+    if command -v iw >/dev/null 2>&1; then
+        local iface
+        for iface in /sys/class/net/*/wireless; do
+            [ -e "$iface" ] || continue
+            iface="$(basename "$(dirname "$iface")")"
+            iw dev "$iface" set power_save off 2>/dev/null || true
+        done
+    fi
+
+    # Prevent USB autosuspend on Foxconn/Realtek Bluetooth controller (0489:e123)
+    local usb_dev
+    for usb_dev in /sys/bus/usb/devices/*/; do
+        if [ -f "$usb_dev/idVendor" ] && grep -q "0489" "$usb_dev/idVendor" 2>/dev/null; then
+            [ -w "$usb_dev/power/autosuspend" ] && echo -1 > "$usb_dev/power/autosuspend" 2>/dev/null || true
+            [ -w "$usb_dev/power/control" ] && echo "on" > "$usb_dev/power/control" 2>/dev/null || true
+        fi
+    done
 }
 
 apply_battery_profile() {
@@ -205,13 +256,9 @@ apply_battery_profile() {
         echo " -> NVIDIA dGPU Clocks: Locked to 210-1200 MHz (prevents transient brownouts)"
     fi
 
-    # 5. PCIe ASPM Policy (Keep default to prevent Realtek RTL8852BE Wi-Fi PCIe link corruptions)
-    if [ -f /sys/module/pcie_aspm/parameters/policy ]; then
-        if ! grep -q '\[default\]' /sys/module/pcie_aspm/parameters/policy 2>/dev/null; then
-            echo "default" > /sys/module/pcie_aspm/parameters/policy 2>/dev/null || true
-            echo " -> PCIe ASPM: default (prevents Wi-Fi PCIe bus errors)"
-        fi
-    fi
+    # 5. Enforce Wi-Fi & Bluetooth PCIe/USB stability (preserve kernel pcie_aspm.policy=performance)
+    ensure_wifi_stability
+    echo " -> Wi-Fi/BT Stability: D3cold off, power/control=on, iw power_save=off"
 
     # 6. Audio Codec Power Saving (turn off DAC/amp after 1s of silence)
     if [ -f /sys/module/snd_hda_intel/parameters/power_save ]; then
@@ -285,13 +332,9 @@ apply_ac_profile() {
         echo " -> NVIDIA dGPU Clocks: Reset to full boost (up to 2100 MHz)"
     fi
 
-    # 5. Restore PCIe ASPM policy
-    if [ -f /sys/module/pcie_aspm/parameters/policy ]; then
-        if ! grep -q '\[default\]' /sys/module/pcie_aspm/parameters/policy 2>/dev/null; then
-            echo "default" > /sys/module/pcie_aspm/parameters/policy 2>/dev/null || true
-            echo " -> PCIe ASPM: default"
-        fi
-    fi
+    # 5. Enforce Wi-Fi & Bluetooth PCIe/USB stability (preserve kernel pcie_aspm.policy=performance)
+    ensure_wifi_stability
+    echo " -> Wi-Fi/BT Stability: D3cold off, power/control=on, iw power_save=off"
 
     # 6. Audio Codec Power Saving restore
     if [ -f /sys/module/snd_hda_intel/parameters/power_save ]; then
@@ -351,15 +394,19 @@ EOF
 
 [connection]
 wifi.powersave = 2
+
+[device]
+wifi.scan-rand-mac-address = no
 EOF
     echo " -> Created /etc/NetworkManager/conf.d/default-wifi-powersave-off.conf"
 
-    # 3. Create persistent udev rule for RTL8852BE (D3cold prevention on device add only)
+    # 3. Create persistent udev rule for RTL8852BE (D3cold prevention on device add/bind only)
     mkdir -p /etc/udev/rules.d
     cat <<'EOF' > /etc/udev/rules.d/99-rtl8852be-pci.rules
 # Realtek RTL8852BE PCIe Wi-Fi Controller Power Management & D3cold Prevention
 # Prevents PCI power management from forcing RTL8852BE into D3cold on AMD Zen platforms.
-ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x10ec", ATTR{device}=="0xb852", ATTR{d3cold_allowed}="0", ATTR{power/control}="on"
+ACTION=="add|bind", SUBSYSTEM=="pci", ATTR{vendor}=="0x10ec", ATTR{device}=="0xb852", ATTR{d3cold_allowed}="0", ATTR{power/control}="on"
+ACTION=="add|bind", SUBSYSTEM=="pci", KERNEL=="0000:00:02.2", ATTR{power/control}="on"
 EOF
     udevadm control --reload-rules 2>/dev/null || true
     echo " -> Created /etc/udev/rules.d/99-rtl8852be-pci.rules"
@@ -381,15 +428,15 @@ EOF
 
 reset_wifi() {
     echo "=== [WIFI RECOVERY] Re-initializing Realtek RTL8852BE ==="
-    if [ -d "/sys/bus/pci/devices/0000:03:00.0" ]; then
-        echo "1" > /sys/bus/pci/devices/0000:03:00.0/remove 2>/dev/null || true
-        sleep 1
-    fi
-    echo "1" > /sys/bus/pci/rescan 2>/dev/null || true
-    sleep 1
+    local wifi_dev
+    wifi_dev="$(find_rtw89_pci_dev || true)"
     modprobe -r rtw89_8852be 2>/dev/null || true
     modprobe -r rtw89_pci 2>/dev/null || true
     sleep 1
+    if [ -n "$wifi_dev" ] && [ -w "$wifi_dev/reset" ]; then
+        echo "1" > "$wifi_dev/reset" 2>/dev/null || true
+        sleep 1
+    fi
     modprobe rtw89_8852be 2>/dev/null || true
     sleep 1
     ensure_wifi_stability
@@ -471,20 +518,32 @@ check_root() {
     fi
 }
 
+acquire_lock() {
+    mkdir -p "$(dirname "$LOCK_FILE")"
+    exec 9>"$LOCK_FILE"
+    flock -w 10 9 || {
+        echo "Another power-profile-manager instance is running." >&2
+        exit 0
+    }
+}
+
 main() {
     local cmd="${1:-auto}"
 
     case "$cmd" in
         battery|powersave|bat)
             check_root
+            acquire_lock
             apply_battery_profile
             ;;
         ac|performance|plugged)
             check_root
+            acquire_lock
             apply_ac_profile
             ;;
         auto)
             check_root
+            acquire_lock
             auto_detect_and_apply
             ;;
         status)

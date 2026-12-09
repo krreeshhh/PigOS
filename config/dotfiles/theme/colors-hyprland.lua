@@ -1,6 +1,6 @@
 return {
-    primary = "#e183c2",
-    secondary = "#d8a5ca",
-    surface = "#1f181d",
-    outline = "#412f3b",
+    primary = "#f3a171",
+    secondary = "#f9c384",
+    surface = "#1f1b18",
+    outline = "#41352f",
 }

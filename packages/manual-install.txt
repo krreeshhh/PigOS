@@ -41,3 +41,34 @@
    - Location: /usr/share/sddm/themes/hyprland-sddm (Source: ~/hyprland-sddm)
    - Type: Custom SDDM greeter theme with dynamic wallpaper auto-refresh and reverse-blur.
    - Reinstallation: Run ~/hyprland-sddm/install.sh.
+
+8. Antigravity IDE
+   - Location: /opt/antigravity, /usr/local/bin/antigravity
+   - Desktop / Scheme: x-scheme-handler/antigravity (antigravity.desktop)
+   - Type: AI-native IDE (bound to SUPER + A in Hyprland).
+
+9. Tern
+   - Location: /usr/bin/tern, ~/.local/bin/tern
+   - Service: ~/.config/systemd/user/tern-remote.service
+   - Desktop / Scheme: so.stencil.tern.desktop, x-scheme-handler/tern
+   - Type: Remote terminal & session daemon.
+
+10. Instabox
+    - Location: ~/.local/bin/instabox, ~/.local/bin/instabox-keepalive.sh
+    - Service: ~/.config/systemd/user/instabox-keepalive.service & .timer
+    - Type: Cloud Linux sandbox CLI and keepalive timer.
+
+11. Browse
+    - Location: ~/.local/bin/browse
+    - Type: Standalone browser/CLI helper binary.
+
+12. Plumcake & SKLauncher
+    - Location: ~/.local/bin/plumcake, ~/.local/bin/apprun, ~/.local/bin/sklauncher
+    - Desktop: ~/.local/share/applications/plumcake-sklauncher.desktop
+    - Type: AppImage manager and Minecraft launcher wrapper.
+
+13. Android Studio
+    - Location: ~/android-studio/bin/studio.sh
+    - Symlinks: ~/.local/bin/android-studio, ~/.local/bin/studio
+    - Desktop: ~/.local/share/applications/android-studio.desktop
+    - Type: Android IDE.

@@ -8,6 +8,7 @@
 ////@ pragma Env QT_SCALE_FACTOR=1
 
 import "modules/common"
+import "modules/common/panels"
 import "services"
 import "panelFamilies"
 
@@ -22,6 +23,7 @@ ShellRoot {
 
     // Stuff for every panel family
     ReloadPopup {}
+    WebAppManagerPopup {}
 
     Component.onCompleted: {
         MaterialThemeLoader.reapplyTheme()

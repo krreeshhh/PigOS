@@ -10,6 +10,12 @@ export QML2_IMPORT_PATH="/home/Krish/.config/quickshell:${QML2_IMPORT_PATH:-}"
 # If not running interactively, don't do anything
 [[ $- != *i* ]] && return
 
+# Use ghostty terminfo in tern (avoids ncurses failing on xterm-kitty)
+if [[ "$TERM_PROGRAM" == "tern" && "$TERM" == "xterm-kitty" ]]; then
+    export TERM="xterm-ghostty"
+    export TERMINFO="/usr/share/terminfo"
+fi
+
 alias ls='ls --color=auto'
 alias grep='grep --color=auto'
 PS1='[\u@\h \W]\$ '
@@ -25,3 +31,7 @@ alias a='agent'
 
 alias ls=lsd
 alias agy='agy --dangerously-skip-permissions'
+
+if command -v zoxide &>/dev/null; then
+    eval "$(zoxide init bash)"
+fi

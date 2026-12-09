@@ -2,10 +2,10 @@
  * Material You (M3) GTK 3/4 & Ghostty Theme
  * ========================================================= */
 
-@define-color accent_color #e183c2;
-@define-color accent_bg_color #e183c2;
+@define-color accent_color #f3a171;
+@define-color accent_bg_color #f3a171;
 @define-color accent_fg_color #121214;
-@define-color theme_selected_bg_color #e183c2;
+@define-color theme_selected_bg_color #f3a171;
 @define-color theme_selected_fg_color #121214;
 @define-color destructive_color #FF6B6B;
 @define-color destructive_bg_color #FF6B6B;
@@ -13,56 +13,56 @@
 @define-color error_color #FF6B6B;
 @define-color theme_fg_color #FFFFFF;
 @define-color theme_text_color #FFFFFF;
-@define-color theme_bg_color #130f12;
-@define-color theme_base_color #130f12;
+@define-color theme_bg_color #13110f;
+@define-color theme_base_color #13110f;
 @define-color theme_unfocused_fg_color #FFFFFF;
 @define-color theme_unfocused_text_color #FFFFFF;
-@define-color theme_unfocused_bg_color #130f12;
-@define-color theme_unfocused_base_color #130f12;
+@define-color theme_unfocused_bg_color #13110f;
+@define-color theme_unfocused_base_color #13110f;
 
-@define-color window_bg_color #130f12;
+@define-color window_bg_color #13110f;
 @define-color window_fg_color #FFFFFF;
-@define-color view_bg_color #130f12;
+@define-color view_bg_color #13110f;
 @define-color view_fg_color #FFFFFF;
-@define-color headerbar_bg_color #1f181d;
+@define-color headerbar_bg_color #1f1b18;
 @define-color headerbar_fg_color #FFFFFF;
-@define-color headerbar_backdrop_color #130f12;
-@define-color sidebar_bg_color #1f181d;
+@define-color headerbar_backdrop_color #13110f;
+@define-color sidebar_bg_color #1f1b18;
 @define-color sidebar_fg_color #FFFFFF;
-@define-color sidebar_backdrop_color #130f12;
-@define-color secondary_sidebar_bg_color #1f181d;
+@define-color sidebar_backdrop_color #13110f;
+@define-color secondary_sidebar_bg_color #1f1b18;
 @define-color secondary_sidebar_fg_color #FFFFFF;
-@define-color card_bg_color #1f181d;
+@define-color card_bg_color #1f1b18;
 @define-color card_fg_color #FFFFFF;
-@define-color popover_bg_color #1f181d;
+@define-color popover_bg_color #1f1b18;
 @define-color popover_fg_color #FFFFFF;
-@define-color dialog_bg_color #1f181d;
+@define-color dialog_bg_color #1f1b18;
 @define-color dialog_fg_color #FFFFFF;
-@define-color surface_variant #2c2028;
-@define-color outline_color #412f3b;
+@define-color surface_variant #2c2420;
+@define-color outline_color #41352f;
 
 /* Libadwaita Dark Mode override */
 @media (prefers-color-scheme: dark) {
-    @define-color accent_color #e183c2;
-    @define-color accent_bg_color #e183c2;
+    @define-color accent_color #f3a171;
+    @define-color accent_bg_color #f3a171;
     @define-color accent_fg_color #121214;
-    @define-color window_bg_color #130f12;
+    @define-color window_bg_color #13110f;
     @define-color window_fg_color #FFFFFF;
-    @define-color view_bg_color #130f12;
+    @define-color view_bg_color #13110f;
     @define-color view_fg_color #FFFFFF;
-    @define-color headerbar_bg_color #1f181d;
+    @define-color headerbar_bg_color #1f1b18;
     @define-color headerbar_fg_color #FFFFFF;
-    @define-color headerbar_backdrop_color #130f12;
-    @define-color sidebar_bg_color #1f181d;
+    @define-color headerbar_backdrop_color #13110f;
+    @define-color sidebar_bg_color #1f1b18;
     @define-color sidebar_fg_color #FFFFFF;
-    @define-color sidebar_backdrop_color #130f12;
-    @define-color secondary_sidebar_bg_color #1f181d;
+    @define-color sidebar_backdrop_color #13110f;
+    @define-color secondary_sidebar_bg_color #1f1b18;
     @define-color secondary_sidebar_fg_color #FFFFFF;
-    @define-color card_bg_color #1f181d;
+    @define-color card_bg_color #1f1b18;
     @define-color card_fg_color #FFFFFF;
-    @define-color dialog_bg_color #1f181d;
+    @define-color dialog_bg_color #1f1b18;
     @define-color dialog_fg_color #FFFFFF;
-    @define-color popover_bg_color #1f181d;
+    @define-color popover_bg_color #1f1b18;
     @define-color popover_fg_color #FFFFFF;
 }
 
@@ -70,28 +70,28 @@
 :root,
 window,
 .nautilus-window {
-    --accent-color: #e183c2;
-    --accent-bg-color: #e183c2;
+    --accent-color: #f3a171;
+    --accent-bg-color: #f3a171;
     --accent-fg-color: #121214;
-    --window-bg-color: #130f12;
+    --window-bg-color: #13110f;
     --window-fg-color: #FFFFFF;
-    --view-bg-color: #130f12;
+    --view-bg-color: #13110f;
     --view-fg-color: #FFFFFF;
-    --headerbar-bg-color: #1f181d;
+    --headerbar-bg-color: #1f1b18;
     --headerbar-fg-color: #FFFFFF;
-    --headerbar-backdrop-color: #130f12;
-    --sidebar-bg-color: #1f181d;
+    --headerbar-backdrop-color: #13110f;
+    --sidebar-bg-color: #1f1b18;
     --sidebar-fg-color: #FFFFFF;
-    --sidebar-backdrop-color: #130f12;
-    --secondary-sidebar-bg-color: #1f181d;
+    --sidebar-backdrop-color: #13110f;
+    --secondary-sidebar-bg-color: #1f1b18;
     --secondary-sidebar-fg-color: #FFFFFF;
-    --card-bg-color: #1f181d;
+    --card-bg-color: #1f1b18;
     --card-fg-color: #FFFFFF;
-    --dialog-bg-color: #1f181d;
+    --dialog-bg-color: #1f1b18;
     --dialog-fg-color: #FFFFFF;
-    --popover-bg-color: #1f181d;
+    --popover-bg-color: #1f1b18;
     --popover-fg-color: #FFFFFF;
-    --border-color: #412f3b;
+    --border-color: #41352f;
 }
 
 /* --- Global Window, Dialog & View Base --- */

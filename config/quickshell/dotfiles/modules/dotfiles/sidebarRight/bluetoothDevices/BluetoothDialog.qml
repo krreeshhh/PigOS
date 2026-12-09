@@ -61,6 +61,7 @@ WindowDialog {
             buttonText: (Bluetooth.defaultAdapter?.discovering ?? false) ? Translation.tr("Scanning…") : Translation.tr("Scan")
             onClicked: {
                 if (Bluetooth.defaultAdapter) {
+                    Bluetooth.defaultAdapter.pairable = true;
                     Bluetooth.defaultAdapter.discovering = !Bluetooth.defaultAdapter.discovering;
                 }
             }

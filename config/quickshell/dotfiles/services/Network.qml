@@ -69,11 +69,27 @@ Singleton {
     }
 
     function connectToWifiNetwork(accessPoint: WifiAccessPoint): void {
+        if (!accessPoint) return;
         accessPoint.askingPassword = false;
         root.wifiConnectTarget = accessPoint;
-        // We use this instead of `nmcli connection up SSID` because this also creates a connection profile
-        connectProc.exec(["nmcli", "dev", "wifi", "connect", accessPoint.ssid])
-
+        connectProc.running = false;
+        connectProc.needsPassword = false;
+        connectProc.hadPasswordAttempt = false;
+        const script = [
+            'ssid="$1"',
+            'wifi_dev=$(nmcli -t -f DEVICE,TYPE,STATE dev status | grep ":wifi:connected$" | head -n1 | cut -d: -f1)',
+            'active_con=$(nmcli -t -f NAME,TYPE con show --active | grep ":802-11-wireless$" | head -n1 | cut -d: -f1)',
+            'if [ -n "$wifi_dev" ] && [ -n "$active_con" ] && [ "$active_con" != "$ssid" ]; then',
+            '  nmcli device disconnect "$wifi_dev" >/dev/null 2>&1 || true',
+            '  sleep 1',
+            'fi',
+            'if nmcli -t -f NAME,TYPE con show | grep -Fxq "$ssid:802-11-wireless"; then',
+            '  nmcli connection up "$ssid"',
+            'else',
+            '  nmcli dev wifi connect "$ssid"',
+            'fi'
+        ].join("\n");
+        connectProc.exec(["bash", "-c", script, "qs-wifi-connect", accessPoint.ssid]);
     }
 
     function disconnectWifiNetwork(): void {
@@ -85,15 +101,28 @@ Singleton {
     }
 
     function changePassword(network: WifiAccessPoint, password: string, username = ""): void {
-        // TODO: enterprise wifi with username
+        if (!network) return;
         network.askingPassword = false;
-        changePasswordProc.exec({
-            "environment": {
-                "PASSWORD": password,
-                "SSID": network.ssid
-            },
-            "command": ["bash", "-c", 'nmcli connection modify "$SSID" wifi-sec.psk "$PASSWORD"']
-        })
+        root.wifiConnectTarget = network;
+        connectProc.running = false;
+        connectProc.needsPassword = false;
+        connectProc.hadPasswordAttempt = true;
+        const script = [
+            'ssid="$1"',
+            'pass="$2"',
+            'wifi_dev=$(nmcli -t -f DEVICE,TYPE,STATE dev status | grep ":wifi:connected$" | head -n1 | cut -d: -f1)',
+            'if [ -n "$wifi_dev" ]; then',
+            '  nmcli device disconnect "$wifi_dev" >/dev/null 2>&1 || true',
+            '  sleep 1',
+            'fi',
+            'while IFS=: read -r name type; do',
+            '  if [ "$type" = "802-11-wireless" ] && { [ "$name" = "$ssid" ] || [[ "$name" == "$ssid "[0-9]* ]]; }; then',
+            '    nmcli connection delete "$name" >/dev/null 2>&1 || true',
+            '  fi',
+            'done < <(nmcli -t -f NAME,TYPE con show)',
+            'nmcli dev wifi connect "$ssid" password "$pass"'
+        ].join("\n");
+        connectProc.exec(["bash", "-c", script, "qs-wifi-pass", network.ssid, password]);
     }
 
     Process {
@@ -102,27 +131,43 @@ Singleton {
 
     Process {
         id: connectProc
+        property bool needsPassword: false
+        property bool hadPasswordAttempt: false
+        property string lastError: ""
         environment: ({
             LANG: "C",
             LC_ALL: "C"
         })
         stdout: SplitParser {
             onRead: line => {
-                // print(line)
                 getNetworks.running = true
             }
         }
         stderr: SplitParser {
             onRead: line => {
-                // print("err:", line)
-                if (line.includes("Secrets were required")) {
-                    root.wifiConnectTarget.askingPassword = true
+                connectProc.lastError = line;
+                if (line.includes("Secrets were required") || line.includes("No secrets") || line.includes("password") || line.includes("no-secrets")) {
+                    connectProc.needsPassword = true;
+                    if (root.wifiConnectTarget) {
+                        root.wifiConnectTarget.askingPassword = true;
+                    }
                 }
             }
         }
         onExited: (exitCode, exitStatus) => {
-            root.wifiConnectTarget.askingPassword = (exitCode !== 0)
-            root.wifiConnectTarget = null
+            const target = root.wifiConnectTarget;
+            if (target) {
+                target.askingPassword = (exitCode !== 0 && (connectProc.needsPassword || (target.isSecure && !connectProc.hadPasswordAttempt)));
+                if (exitCode !== 0 && !target.askingPassword) {
+                    Quickshell.execDetached(["notify-send", "-a", "Wi-Fi", "-u", "normal", "-i", "network-wireless-error", "Wi-Fi Connection Failed", `Could not connect to ${target.ssid}${connectProc.lastError ? ": " + connectProc.lastError : ""}`]);
+                }
+            }
+            connectProc.needsPassword = false;
+            connectProc.hadPasswordAttempt = false;
+            connectProc.lastError = "";
+            root.wifiConnectTarget = null;
+            getNetworks.running = true;
+            root.update();
         }
     }
 
@@ -134,21 +179,11 @@ Singleton {
     }
 
     Process {
-        id: changePasswordProc
-        onExited: { // Re-attempt connection after changing password
-            connectProc.running = false
-            connectProc.running = true
-        }
-    }
-
-    Process {
         id: rescanProcess
         command: ["nmcli", "dev", "wifi", "list", "--rescan", "yes"]
-        stdout: SplitParser {
-            onRead: {
-                wifiScanning = false;
-                getNetworks.running = true;
-            }
+        onExited: (exitCode, exitStatus) => {
+            wifiScanning = false;
+            getNetworks.running = true;
         }
     }
 

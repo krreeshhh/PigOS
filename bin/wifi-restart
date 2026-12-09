@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Unblock and recover Wi-Fi (Omarchy-style helper + RTL8852BE recovery fallback)
+set -euo pipefail
+
+rfkill unblock wifi
+rfkill list wifi
+
+if command -v nmcli >/dev/null 2>&1; then
+    nmcli radio wifi on
+    nmcli networking on
+fi
+
+if [ "${1:-}" = "--hard" ]; then
+    sudo /usr/local/bin/power-profile-manager reset-wifi
+fi

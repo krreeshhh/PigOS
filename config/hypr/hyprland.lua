@@ -44,7 +44,7 @@ local home            = os.getenv("HOME") or "/home/" .. (os.getenv("USER") or "
 local terminal        = "ghostty"
 local browser         = "brave-origin"
 local fileManager     = "nautilus"
-local agents          = "herdr"
+local agents          = "antigravity"
 local appLauncher     = "quickshell ipc call shell toggleAppLauncher || (nohup qs >/dev/null 2>&1 & sleep 0.4 && quickshell ipc call shell toggleAppLauncher)"
 local wallpaperPicker = "bash " .. home .. "/.config/DotFiles/wallpaper/wallpaper-picker.sh"
 
@@ -321,7 +321,7 @@ hl.device({
 local mainMod = "SUPER" -- Sets "Windows" key as main modifier
 
 -- Example binds, see https://wiki.hypr.land/Configuring/Basics/Binds/ for more
-hl.bind("SUPER + A", hl.dsp.exec_cmd(terminal .. " -e herdr"))
+hl.bind("SUPER + A", hl.dsp.exec_cmd(agents))
 hl.bind(mainMod .. " + RETURN", hl.dsp.exec_cmd(terminal))
 hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("fagram"))
 hl.bind(mainMod .. " + B", hl.dsp.exec_cmd(browser))

@@ -26,6 +26,8 @@ PanelWindow {
     property bool isScanning: false
     property bool btEnabled: true
     property var currentScanMacs: []
+    property string pendingMac: ""
+    property bool pendingConnect: true
 
     property bool shown: false
 
@@ -139,7 +141,7 @@ PanelWindow {
                             btModel.setProperty(i, "connected", conn);
                             btModel.setProperty(i, "name", name);
                             btModel.setProperty(i, "battery", bat);
-                            btModel.setProperty(i, "isPending", false);
+                            btModel.setProperty(i, "isPending", actionProc.running && mac === root.pendingMac);
                             break;
                         }
                     }
@@ -149,7 +151,7 @@ PanelWindow {
                             name: name,
                             connected: conn,
                             battery: bat,
-                            isPending: false
+                            isPending: actionProc.running && mac === root.pendingMac
                         });
                     }
                 }
@@ -166,16 +168,41 @@ PanelWindow {
         }
     }
 
+    Process {
+        id: actionProc
+        property string targetMac: ""
+        property bool wantConnect: true
+        onExited: (exitCode, exitStatus) => {
+            var mac = root.pendingMac;
+            root.pendingMac = "";
+            for (var i = 0; i < btModel.count; i++) {
+                if (btModel.get(i).mac === mac) {
+                    btModel.setProperty(i, "isPending", false);
+                    break;
+                }
+            }
+            btProc.running = true;
+            syncTimer1.restart();
+            syncTimer2.restart();
+            if (exitCode !== 0 && wantConnect) {
+                Quickshell.execDetached(["notify-send", "-a", "Bluetooth", "-u", "normal", "-i", "bluetooth-error", "Bluetooth Connection Failed", "Could not connect to " + mac + ". Make sure the device is in range or pairing mode."]);
+            }
+        }
+    }
+
     function toggleBluetoothRadio() {
         var newState = !root.btEnabled;
         root.btEnabled = newState;
         if (!newState) {
             root.isScanning = false;
+            if (discoveryProc.running) discoveryProc.running = false;
         }
-        Quickshell.execDetached(["bluetoothctl", "power", newState ? "on" : "off"]);
         if (newState) {
+            Quickshell.execDetached(["bash", "-c", "rfkill unblock bluetooth 2>/dev/null || true; bluetoothctl power on; bluetoothctl pairable on"]);
             syncTimer1.restart();
             syncTimer2.restart();
+        } else {
+            Quickshell.execDetached(["bluetoothctl", "power", "off"]);
         }
     }
 
@@ -183,7 +210,7 @@ PanelWindow {
         powerProc.running = true;
         if (!root.btEnabled) {
             root.btEnabled = true;
-            Quickshell.execDetached(["bluetoothctl", "power", "on"]);
+            Quickshell.execDetached(["bash", "-c", "rfkill unblock bluetooth 2>/dev/null || true; bluetoothctl power on; bluetoothctl pairable on"]);
         }
 
         btProc.running = true;
@@ -199,17 +226,35 @@ PanelWindow {
     }
 
     function toggleDevice(index, mac, currentlyConnected) {
-        btModel.setProperty(index, "isPending", true);
-        if (currentlyConnected) {
-            btModel.setProperty(index, "connected", false);
-            Quickshell.execDetached(["bluetoothctl", "disconnect", mac]);
-        } else {
-            btModel.setProperty(index, "connected", true);
-            Quickshell.execDetached(["bash", "-c", "bluetoothctl pair " + mac + " 2>/dev/null; bluetoothctl trust " + mac + " 2>/dev/null; bluetoothctl connect " + mac]);
+        if (actionProc.running) return;
+        // Stop active inquiry/LE scan before connecting so Realtek btusb doesn't hit page timeout
+        if (discoveryProc.running) {
+            discoveryProc.running = false;
+            root.isScanning = false;
         }
-        syncTimer1.restart();
-        syncTimer2.restart();
-        syncTimer3.restart();
+
+        root.pendingMac = mac;
+        root.pendingConnect = !currentlyConnected;
+        btModel.setProperty(index, "isPending", true);
+
+        actionProc.targetMac = mac;
+        actionProc.wantConnect = !currentlyConnected;
+
+        if (currentlyConnected) {
+            actionProc.command = ["bluetoothctl", "disconnect", mac];
+        } else {
+            var script = [
+                "rfkill unblock bluetooth 2>/dev/null || true",
+                "bluetoothctl power on >/dev/null 2>&1 || true",
+                "bluetoothctl pairable on >/dev/null 2>&1 || true",
+                "paired=$(bluetoothctl info \"$1\" 2>/dev/null | grep -q 'Paired: yes' && echo yes || echo no)",
+                "if [ \"$paired\" = no ]; then bluetoothctl --timeout 15 --agent NoInputNoOutput pair \"$1\" || exit 1; fi",
+                "bluetoothctl trust \"$1\" >/dev/null 2>&1 || true",
+                "bluetoothctl connect \"$1\" || { sleep 1; bluetoothctl connect \"$1\"; }"
+            ].join("; ");
+            actionProc.command = ["bash", "-c", script, "bt-connect", mac];
+        }
+        actionProc.running = true;
     }
 
     Timer {
@@ -586,7 +631,7 @@ PanelWindow {
                             RowLayout {
                                 spacing: 6
                                 Text {
-                                    text: model.isPending ? (model.connected ? "Connecting..." : "Disconnecting...") : (model.connected ? "Connected" : "Disconnected")
+                                    text: model.isPending ? (root.pendingConnect ? "Connecting..." : "Disconnecting...") : (model.connected ? "Connected" : "Disconnected")
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 10
                                     color: model.connected ? Theme.primary : Theme.colOnSurfaceVariant
@@ -622,7 +667,7 @@ PanelWindow {
 
                             Text {
                                 anchors.centerIn: parent
-                                text: model.isPending ? (model.connected ? "Connecting…" : "Disconnecting…") : (model.connected ? "Disconnect" : "Connect")
+                                text: model.isPending ? (root.pendingConnect ? "Connecting…" : "Disconnecting…") : (model.connected ? "Disconnect" : "Connect")
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 11
                                 font.bold: true

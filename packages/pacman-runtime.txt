@@ -60,7 +60,7 @@ alsa-utils
 # Network & Bluetooth
 networkmanager
 network-manager-applet
-wpa_supplicant
+iwd
 wireless-regdb
 iw
 bluez
@@ -118,3 +118,4 @@ rsync
 git
 neovim
 fastfetch
+zoxide
