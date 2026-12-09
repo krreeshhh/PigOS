@@ -26,7 +26,7 @@ Follow this exact dependency order when rebuilding the desktop environment from 
 * Install native packages from `packages/pacman-runtime.txt`:
   * Compositor: `hyprland`, `xdg-desktop-portal-hyprland`, `xdg-desktop-portal-gtk`, `polkit-gnome`, `wl-clipboard`, `grim`, `slurp`, `swaybg`, `brightnessctl`.
   * Desktop Shell & Notifications: `quickshell`, `dunst`, `cliphist`, `hyprpicker`.
-  * Dotfiles shell (end-4 based) Qt modules & tools: `kirigami`, `qt6-positioning`, `syntax-highlighting`, `matugen`, `jq`, `bc`.
+  * PigOS shell (end-4 based) Qt modules & tools: `kirigami`, `qt6-positioning`, `syntax-highlighting`, `matugen`, `jq`, `bc`.
   * Terminal & Multiplexer: `ghostty`, `tmux`.
   * Audio Server & Utilities: `pipewire`, `pipewire-pulse`, `pipewire-alsa`, `wireplumber`, `pavucontrol`, `pamixer`, `playerctl`.
   * Network & Bluetooth: `networkmanager`, `network-manager-applet`, `bluez`, `bluez-utils`, `blueman`.
@@ -39,7 +39,7 @@ Follow this exact dependency order when rebuilding the desktop environment from 
   * Cursor: `bibata-cursor-theme`.
   * Icons: `whitesur-icon-theme`.
   * Terminal Workspace: `herdr-bin`.
-  * Dotfiles shell fonts: `otf-space-grotesk`, `ttf-readex-pro`, `ttf-rubik-vf`.
+  * PigOS shell fonts: `otf-space-grotesk`, `ttf-readex-pro`, `ttf-rubik-vf`.
 
 ## 6. Enable System & User Daemons
 * System level:
@@ -61,16 +61,16 @@ Follow this exact dependency order when rebuilding the desktop environment from 
 
 ## 8. Deploy Configuration Files
 * Deploy directories from `config/` to `~/.config/`:
-  * `hypr/`, `quickshell/`, `dunst/`, `dotfiles/` (with `DotFiles -> dotfiles` compatibility symlink), `ghostty/`, `fastfetch/`, `yazi/`, `clipse/`, `gtk-3.0/`, `gtk-4.0/`, `environment.d/`, `systemd/user/`, `matugen/`.
+  * `hypr/`, `quickshell/`, `dunst/`, `pigos/` (with `PigOS -> pigos` compatibility symlink), `ghostty/`, `fastfetch/`, `yazi/`, `clipse/`, `gtk-3.0/`, `gtk-4.0/`, `environment.d/`, `systemd/user/`, `matugen/`.
 * Deploy individual files: `dolphinrc`, `kdeglobals`, `mimeapps.list`, `gtkrc-2.0` to `~/.config/` and `~/.gtkrc-2.0`.
 * Deploy `home/.bashrc` and `home/.bash_profile` to `~/`.
 * Set script execution permissions:
   ```bash
-  chmod +x ~/.config/hypr/scripts/* ~/.config/DotFiles/wallpaper/* ~/.config/DotFiles/theme/* ~/.config/DotFiles/launcher/* ~/.config/quickshell/*.sh
+  chmod +x ~/.config/hypr/scripts/* ~/.config/PigOS/wallpaper/* ~/.config/PigOS/theme/* ~/.config/PigOS/launcher/* ~/.config/quickshell/*.sh
   ```
 
-## 8b. Dotfiles shell Python virtual environment
-* Create the venv consumed by the Dotfiles shell's color scripts:
+## 8b. PigOS shell Python virtual environment
+* Create the venv consumed by the PigOS shell's color scripts:
   ```bash
   python3 -m venv ~/.local/state/quickshell/.venv
   ~/.local/state/quickshell/.venv/bin/pip install --upgrade pip

@@ -4,14 +4,14 @@ This guide describes the complete, exact blueprint required to recreate this cus
 
 ---
 
-## What is Included in this Dotfiles Repository
+## What is Included in this PigOS Repository
 1. **Compositor:** Hyprland v0.57.2 configured with native Lua (`hyprland.lua`), fallback config (`hyprland.conf`), and Picture-in-Picture window management (`pip.lua`).
-2. **Desktop Shell:** Quickshell Dotfiles shell (a fork of upstream dots-hyprland, GPL-3.0) - top bar with pill workspace pager, right sidebar (uptime, quick toggles, notification centre, calendar/To-Do/Timer), MPRIS media ring, OSD popups for volume/brightness, and `SUPER + ESC` session menu. The legacy app launcher (with webapp manager) runs as a separate default-config Quickshell instance.
-3. **Dynamic Live Theming:** Material You palette extractor (`generate-theme.py`) and live applicator (`apply-theme.sh`) syncing wallpaper colors across Hyprland borders, GTK, Ghostty, Clipse, Dunst, and Yazi; plus `matugen` + a Python `materialyoucolor` venv regenerating the Dotfiles shell palette (`~/.local/state/quickshell/.venv`).
+2. **Desktop Shell:** Quickshell PigOS shell (a fork of upstream dots-hyprland, GPL-3.0) - top bar with pill workspace pager, right sidebar (uptime, quick toggles, notification centre, calendar/To-Do/Timer), MPRIS media ring, OSD popups for volume/brightness, and `SUPER + ESC` session menu. The legacy app launcher (with webapp manager) runs as a separate default-config Quickshell instance.
+3. **Dynamic Live Theming:** Material You palette extractor (`generate-theme.py`) and live applicator (`apply-theme.sh`) syncing wallpaper colors across Hyprland borders, GTK, Ghostty, Clipse, Dunst, and Yazi; plus `matugen` + a Python `materialyoucolor` venv regenerating the PigOS shell palette (`~/.local/state/quickshell/.venv`).
 4. **Wallpaper Engine:** 3D Card Carousel / Cover Flow switcher (`carousel-picker.py`) with 144Hz VSync, powered by `awww` / `awww-daemon`.
 5. **Launchers & Providers:** Quickshell QML AppLauncher, custom Python WebApp manager (`webapp_manager.py`).
 6. **Clipboard & Terminals:** Clipse daemon with pinned floating window rules, Ghostty GPU terminal (glass opacity 0.20), and Yazi terminal file manager.
-7. **Audio / Display Controls:** `brightness.sh` and `volume.sh` hardware handlers integrated with the NotificationPopup/OSD services of the Dotfiles shell (with legacy fallbacks).
+7. **Audio / Display Controls:** `brightness.sh` and `volume.sh` hardware handlers integrated with the NotificationPopup/OSD services of the PigOS shell (with legacy fallbacks).
 8. **Look & Theming:** WhiteSur-dark icons, Bibata-Modern-Ice cursor (24px), Adwaita theme with dynamic text contrast CSS, and SDDM theme `R1999_1`.
 9. **ASUS TUF Keyboard Lighting:** Static white sysfs control (`asus-kbd-white`), rootless sysfs udev rule, and systemd user initialization service.
 
@@ -50,7 +50,7 @@ git clone https://aur.archlinux.org/yay-bin.git /tmp/yay-bin && cd /tmp/yay-bin 
 # 6. Install AUR runtime packages (Cursor, Icons, Herdr, fonts)
 yay -S --needed --noconfirm - < packages/aur-runtime.txt
 
-# 6b. Create the Dotfiles shell Python venv (pillow + materialyoucolor)
+# 6b. Create the PigOS shell Python venv (pillow + materialyoucolor)
 python3 -m venv ~/.local/state/quickshell/.venv
 ~/.local/state/quickshell/.venv/bin/pip install --upgrade pip
 ~/.local/state/quickshell/.venv/bin/pip install pillow materialyoucolor
@@ -67,7 +67,7 @@ cp -r lib/* ~/.local/lib/ 2>/dev/null || true
 cp home/.bashrc ~/.bashrc
 cp home/.bash_profile ~/.bash_profile
 chmod +x ~/.local/bin/*
-chmod +x ~/.config/hypr/scripts/* ~/.config/DotFiles/wallpaper/* ~/.config/DotFiles/theme/* ~/.config/DotFiles/launcher/* ~/.config/quickshell/*.sh ~/.config/quickshell/scripts/*
+chmod +x ~/.config/hypr/scripts/* ~/.config/PigOS/wallpaper/* ~/.config/PigOS/theme/* ~/.config/PigOS/launcher/* ~/.config/quickshell/*.sh ~/.config/quickshell/scripts/*
 
 # Ensure symlinks exist
 ln -sf ~/.local/bin/awww ~/.local/bin/swww
@@ -99,5 +99,5 @@ gsettings set org.gnome.desktop.interface font-name 'Adwaita Sans 11'
 gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
 
 # 11. Place a wallpaper into ~/.wallpaper/ and initialize the theme engine
-bash ~/.config/DotFiles/wallpaper/apply-wallpaper.sh ~/.wallpaper/Reze.png
+bash ~/.config/PigOS/wallpaper/apply-wallpaper.sh ~/.wallpaper/Reze.png
 ```

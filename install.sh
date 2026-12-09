@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Universal Arch Linux + Hyprland Dotfiles Setup & Intelligent Hardware Launcher
+# Universal Arch Linux + Hyprland PigOS Setup & Intelligent Hardware Launcher
 # ==============================================================================
 # Target: Any Arch Linux system regardless of CPU, GPU, chassis, or bootloader.
 # Capabilities:
@@ -42,7 +42,7 @@ log_substep() { echo -e "  ${MAGENTA}→${NC} $*"; }
 # ------------------------------------------------------------------------------
 # Paths & Global Variables
 # ------------------------------------------------------------------------------
-DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PIGOS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKUP_DIR="$HOME/.config_backup_$(date +%Y%m%d_%H%M%S)"
 INSTALL_APPS="false"
 FORCE_SWAP="false"
@@ -102,7 +102,7 @@ check_arch_linux() {
     # shellcheck source=/dev/null
     source /etc/os-release
     if [[ "${ID:-}" != "arch" && "${ID_LIKE:-}" != *"arch"* ]]; then
-        log_error "This dotfiles installer is built exclusively for Arch Linux (detected: ${NAME:-Unknown})."
+        log_error "This pigos installer is built exclusively for Arch Linux (detected: ${NAME:-Unknown})."
         exit 1
     fi
     log_success "Verified Arch Linux environment (${NAME:-Arch Linux})."
@@ -652,15 +652,15 @@ install_and_configure_drivers() {
         fi
 
         # Modprobe options
-        if [ -f "$DOTFILES_DIR/system/etc/modprobe.d/nvidia.conf" ]; then
+        if [ -f "$PIGOS_DIR/system/etc/modprobe.d/nvidia.conf" ]; then
             sudo mkdir -p /etc/modprobe.d
-            sudo cp "$DOTFILES_DIR/system/etc/modprobe.d/nvidia.conf" /etc/modprobe.d/nvidia.conf
+            sudo cp "$PIGOS_DIR/system/etc/modprobe.d/nvidia.conf" /etc/modprobe.d/nvidia.conf
         fi
 
         # Suspend sleep hook
-        if [ -f "$DOTFILES_DIR/system/usr/lib/systemd/system-sleep/hyprland-suspend" ]; then
+        if [ -f "$PIGOS_DIR/system/usr/lib/systemd/system-sleep/hyprland-suspend" ]; then
             sudo mkdir -p /usr/lib/systemd/system-sleep
-            sudo cp "$DOTFILES_DIR/system/usr/lib/systemd/system-sleep/hyprland-suspend" /usr/lib/systemd/system-sleep/hyprland-suspend
+            sudo cp "$PIGOS_DIR/system/usr/lib/systemd/system-sleep/hyprland-suspend" /usr/lib/systemd/system-sleep/hyprland-suspend
             sudo chmod +x /usr/lib/systemd/system-sleep/hyprland-suspend
         fi
 
@@ -701,24 +701,24 @@ install_and_configure_drivers() {
     # Universal Wi-Fi Power Management Optimization
     log_substep "Applying Universal Wi-Fi power-save disable policy (NetworkManager)..."
     sudo mkdir -p /etc/NetworkManager/conf.d
-    if [ -f "$DOTFILES_DIR/system/etc/NetworkManager/conf.d/default-wifi-powersave-off.conf" ]; then
-        sudo cp "$DOTFILES_DIR/system/etc/NetworkManager/conf.d/default-wifi-powersave-off.conf" /etc/NetworkManager/conf.d/default-wifi-powersave-off.conf
+    if [ -f "$PIGOS_DIR/system/etc/NetworkManager/conf.d/default-wifi-powersave-off.conf" ]; then
+        sudo cp "$PIGOS_DIR/system/etc/NetworkManager/conf.d/default-wifi-powersave-off.conf" /etc/NetworkManager/conf.d/default-wifi-powersave-off.conf
     else
         echo -e "[connection]\nwifi.powersave = 2" | sudo tee /etc/NetworkManager/conf.d/default-wifi-powersave-off.conf >/dev/null
     fi
-    if [ -f "$DOTFILES_DIR/system/etc/NetworkManager/conf.d/wifi-backend.conf" ]; then
-        sudo cp "$DOTFILES_DIR/system/etc/NetworkManager/conf.d/wifi-backend.conf" /etc/NetworkManager/conf.d/wifi-backend.conf
-        if [ -f "$DOTFILES_DIR/system/etc/iwd/main.conf" ]; then
+    if [ -f "$PIGOS_DIR/system/etc/NetworkManager/conf.d/wifi-backend.conf" ]; then
+        sudo cp "$PIGOS_DIR/system/etc/NetworkManager/conf.d/wifi-backend.conf" /etc/NetworkManager/conf.d/wifi-backend.conf
+        if [ -f "$PIGOS_DIR/system/etc/iwd/main.conf" ]; then
             sudo mkdir -p /etc/iwd
-            sudo cp "$DOTFILES_DIR/system/etc/iwd/main.conf" /etc/iwd/main.conf
+            sudo cp "$PIGOS_DIR/system/etc/iwd/main.conf" /etc/iwd/main.conf
         fi
         sudo systemctl disable --now wpa_supplicant.service 2>/dev/null || true
         sudo systemctl mask wpa_supplicant.service 2>/dev/null || true
         sudo systemctl enable --now iwd.service 2>/dev/null || true
     fi
-    if [ -f "$DOTFILES_DIR/system/etc/conf.d/wireless-regdom" ]; then
+    if [ -f "$PIGOS_DIR/system/etc/conf.d/wireless-regdom" ]; then
         sudo mkdir -p /etc/conf.d
-        sudo cp "$DOTFILES_DIR/system/etc/conf.d/wireless-regdom" /etc/conf.d/wireless-regdom
+        sudo cp "$PIGOS_DIR/system/etc/conf.d/wireless-regdom" /etc/conf.d/wireless-regdom
     fi
     command -v nmcli >/dev/null 2>&1 && sudo nmcli general reload 2>/dev/null || true
 
@@ -726,20 +726,20 @@ install_and_configure_drivers() {
     if [ "$HAS_REALTEK_WIFI" = "true" ]; then
         log_substep "Applying Realtek Wi-Fi ASPM and power saving stability parameters..."
         sudo mkdir -p /etc/modprobe.d /etc/udev/rules.d /usr/lib/systemd/system-sleep
-        [ -f "$DOTFILES_DIR/system/etc/modprobe.d/rtw89.conf" ] && sudo cp "$DOTFILES_DIR/system/etc/modprobe.d/rtw89.conf" /etc/modprobe.d/rtw89.conf
-        [ -f "$DOTFILES_DIR/system/etc/modprobe.d/rtw88.conf" ] && sudo cp "$DOTFILES_DIR/system/etc/modprobe.d/rtw88.conf" /etc/modprobe.d/rtw88.conf
-        [ -f "$DOTFILES_DIR/system/etc/udev/rules.d/99-rtl8852be-pci.rules" ] && sudo cp "$DOTFILES_DIR/system/etc/udev/rules.d/99-rtl8852be-pci.rules" /etc/udev/rules.d/99-rtl8852be-pci.rules
-        if [ -f "$DOTFILES_DIR/system/usr/lib/systemd/system-sleep/rtw89-wifi-fix.sh" ]; then
-            sudo cp "$DOTFILES_DIR/system/usr/lib/systemd/system-sleep/rtw89-wifi-fix.sh" /usr/lib/systemd/system-sleep/rtw89-wifi-fix.sh
+        [ -f "$PIGOS_DIR/system/etc/modprobe.d/rtw89.conf" ] && sudo cp "$PIGOS_DIR/system/etc/modprobe.d/rtw89.conf" /etc/modprobe.d/rtw89.conf
+        [ -f "$PIGOS_DIR/system/etc/modprobe.d/rtw88.conf" ] && sudo cp "$PIGOS_DIR/system/etc/modprobe.d/rtw88.conf" /etc/modprobe.d/rtw88.conf
+        [ -f "$PIGOS_DIR/system/etc/udev/rules.d/99-rtl8852be-pci.rules" ] && sudo cp "$PIGOS_DIR/system/etc/udev/rules.d/99-rtl8852be-pci.rules" /etc/udev/rules.d/99-rtl8852be-pci.rules
+        if [ -f "$PIGOS_DIR/system/usr/lib/systemd/system-sleep/rtw89-wifi-fix.sh" ]; then
+            sudo cp "$PIGOS_DIR/system/usr/lib/systemd/system-sleep/rtw89-wifi-fix.sh" /usr/lib/systemd/system-sleep/rtw89-wifi-fix.sh
             sudo chmod +x /usr/lib/systemd/system-sleep/rtw89-wifi-fix.sh
         fi
-        if [ -f "$DOTFILES_DIR/system/etc/NetworkManager/dispatcher.d/pre-down.d/10-rtw89-tx-drain.sh" ]; then
+        if [ -f "$PIGOS_DIR/system/etc/NetworkManager/dispatcher.d/pre-down.d/10-rtw89-tx-drain.sh" ]; then
             sudo mkdir -p /etc/NetworkManager/dispatcher.d/pre-down.d
-            sudo install -o root -g root -m 0755 "$DOTFILES_DIR/system/etc/NetworkManager/dispatcher.d/pre-down.d/10-rtw89-tx-drain.sh" /etc/NetworkManager/dispatcher.d/pre-down.d/10-rtw89-tx-drain.sh
+            sudo install -o root -g root -m 0755 "$PIGOS_DIR/system/etc/NetworkManager/dispatcher.d/pre-down.d/10-rtw89-tx-drain.sh" /etc/NetworkManager/dispatcher.d/pre-down.d/10-rtw89-tx-drain.sh
         fi
-        if [ -f "$DOTFILES_DIR/bin/rtw89-watchdog" ] && [ -f "$DOTFILES_DIR/system/etc/systemd/system/rtw89-watchdog.service" ]; then
-            sudo install -m 0755 "$DOTFILES_DIR/bin/rtw89-watchdog" /usr/local/bin/rtw89-watchdog
-            sudo cp "$DOTFILES_DIR/system/etc/systemd/system/rtw89-watchdog.service" /etc/systemd/system/rtw89-watchdog.service
+        if [ -f "$PIGOS_DIR/bin/rtw89-watchdog" ] && [ -f "$PIGOS_DIR/system/etc/systemd/system/rtw89-watchdog.service" ]; then
+            sudo install -m 0755 "$PIGOS_DIR/bin/rtw89-watchdog" /usr/local/bin/rtw89-watchdog
+            sudo cp "$PIGOS_DIR/system/etc/systemd/system/rtw89-watchdog.service" /etc/systemd/system/rtw89-watchdog.service
             sudo systemctl daemon-reload
             sudo systemctl enable --now rtw89-watchdog.service 2>/dev/null || true
         fi
@@ -750,8 +750,8 @@ install_and_configure_drivers() {
     # Universal Bluetooth USB Keepalive & Autosuspend Protection
     log_substep "Applying Universal Bluetooth USB autosuspend keepalive udev rules..."
     sudo mkdir -p /etc/udev/rules.d
-    if [ -f "$DOTFILES_DIR/system/etc/udev/rules.d/99-rtl8852bu-autosuspend.rules" ]; then
-        sudo cp "$DOTFILES_DIR/system/etc/udev/rules.d/99-rtl8852bu-autosuspend.rules" /etc/udev/rules.d/99-rtl8852bu-autosuspend.rules
+    if [ -f "$PIGOS_DIR/system/etc/udev/rules.d/99-rtl8852bu-autosuspend.rules" ]; then
+        sudo cp "$PIGOS_DIR/system/etc/udev/rules.d/99-rtl8852bu-autosuspend.rules" /etc/udev/rules.d/99-rtl8852bu-autosuspend.rules
         sudo udevadm control --reload-rules 2>/dev/null || true
         sudo udevadm trigger --subsystem-match=usb 2>/dev/null || true
     fi
@@ -779,9 +779,9 @@ install_and_configure_drivers() {
     # ASUS WMI Keyboard Backlight
     if [ "$HAS_ASUS_HARDWARE" = "true" ]; then
         log_substep "Applying ASUS Keyboard Backlight permissions rule..."
-        if [ -f "$DOTFILES_DIR/system/etc/udev/rules.d/99-asus-kbd-backlight.rules" ]; then
+        if [ -f "$PIGOS_DIR/system/etc/udev/rules.d/99-asus-kbd-backlight.rules" ]; then
             sudo mkdir -p /etc/udev/rules.d
-            sudo cp "$DOTFILES_DIR/system/etc/udev/rules.d/99-asus-kbd-backlight.rules" /etc/udev/rules.d/99-asus-kbd-backlight.rules
+            sudo cp "$PIGOS_DIR/system/etc/udev/rules.d/99-asus-kbd-backlight.rules" /etc/udev/rules.d/99-asus-kbd-backlight.rules
             sudo udevadm control --reload-rules 2>/dev/null || true
             sudo udevadm trigger --subsystem-match=leds 2>/dev/null || true
         fi
@@ -789,32 +789,32 @@ install_and_configure_drivers() {
 
     # Chassis Power Switching & Battery Management
     log_substep "Configuring power-profile-manager and system power policies..."
-    if [ -f "$DOTFILES_DIR/bin/power-profile-manager" ]; then
-        sudo cp "$DOTFILES_DIR/bin/power-profile-manager" /usr/local/bin/power-profile-manager
+    if [ -f "$PIGOS_DIR/bin/power-profile-manager" ]; then
+        sudo cp "$PIGOS_DIR/bin/power-profile-manager" /usr/local/bin/power-profile-manager
         sudo chmod 0755 /usr/local/bin/power-profile-manager
     fi
-    if [ -f "$DOTFILES_DIR/system/etc/sudoers.d/99-power-profile" ]; then
+    if [ -f "$PIGOS_DIR/system/etc/sudoers.d/99-power-profile" ]; then
         sudo mkdir -p /etc/sudoers.d
-        sudo cp "$DOTFILES_DIR/system/etc/sudoers.d/99-power-profile" /etc/sudoers.d/99-power-profile
+        sudo cp "$PIGOS_DIR/system/etc/sudoers.d/99-power-profile" /etc/sudoers.d/99-power-profile
         sudo chmod 0440 /etc/sudoers.d/99-power-profile
     fi
 
     if [ "$HAS_BATTERY" = "true" ]; then
         log_substep "Configuring laptop battery automation and lid sleep policies..."
-        if [ -f "$DOTFILES_DIR/system/etc/udev/rules.d/99-power-profile.rules" ]; then
+        if [ -f "$PIGOS_DIR/system/etc/udev/rules.d/99-power-profile.rules" ]; then
             sudo mkdir -p /etc/udev/rules.d
-            sudo cp "$DOTFILES_DIR/system/etc/udev/rules.d/99-power-profile.rules" /etc/udev/rules.d/99-power-profile.rules
+            sudo cp "$PIGOS_DIR/system/etc/udev/rules.d/99-power-profile.rules" /etc/udev/rules.d/99-power-profile.rules
             sudo udevadm control --reload-rules 2>/dev/null || true
         fi
-        if [ -f "$DOTFILES_DIR/system/etc/systemd/system/power-profile.service" ]; then
+        if [ -f "$PIGOS_DIR/system/etc/systemd/system/power-profile.service" ]; then
             sudo mkdir -p /etc/systemd/system
-            sudo cp "$DOTFILES_DIR/system/etc/systemd/system/power-profile.service" /etc/systemd/system/power-profile.service
+            sudo cp "$PIGOS_DIR/system/etc/systemd/system/power-profile.service" /etc/systemd/system/power-profile.service
             sudo systemctl daemon-reload 2>/dev/null || true
             sudo systemctl enable --now power-profile.service 2>/dev/null || true
         fi
-        if [ -f "$DOTFILES_DIR/system/etc/systemd/logind.conf.d/lid.conf" ]; then
+        if [ -f "$PIGOS_DIR/system/etc/systemd/logind.conf.d/lid.conf" ]; then
             sudo mkdir -p /etc/systemd/logind.conf.d
-            sudo cp "$DOTFILES_DIR/system/etc/systemd/logind.conf.d/lid.conf" /etc/systemd/logind.conf.d/lid.conf
+            sudo cp "$PIGOS_DIR/system/etc/systemd/logind.conf.d/lid.conf" /etc/systemd/logind.conf.d/lid.conf
         fi
     else
         log_info "Desktop system detected (no battery). Configured power-profile-manager for permanent AC mode."
@@ -910,23 +910,23 @@ configure_swap() {
 # ------------------------------------------------------------------------------
 install_all_packages() {
     log_step "3/9" "Installing Base Hyprland Stack & Core System Packages"
-    if [ -f "$DOTFILES_DIR/scripts/hyprland.sh" ]; then
+    if [ -f "$PIGOS_DIR/scripts/hyprland.sh" ]; then
         log_substep "Running foundational Hyprland setup script (scripts/hyprland.sh)..."
-        bash "$DOTFILES_DIR/scripts/hyprland.sh" --non-interactive
+        bash "$PIGOS_DIR/scripts/hyprland.sh" --non-interactive
     fi
 
-    log_substep "Installing extended dotfiles runtime packages..."
-    install_pacman_packages_from_file "$DOTFILES_DIR/packages/pacman-runtime.txt" "Pacman Runtime Packages"
-    install_pacman_packages_from_file "$DOTFILES_DIR/packages/fonts.txt" "Font Packages"
+    log_substep "Installing extended pigos runtime packages..."
+    install_pacman_packages_from_file "$PIGOS_DIR/packages/pacman-runtime.txt" "Pacman Runtime Packages"
+    install_pacman_packages_from_file "$PIGOS_DIR/packages/fonts.txt" "Font Packages"
 
     log_step "4/9" "Installing AUR Desktop, Theming & Launcher Packages"
     detect_or_install_aur_helper
-    install_aur_packages_from_file "$DOTFILES_DIR/packages/aur-runtime.txt" "AUR Runtime Packages"
+    install_aur_packages_from_file "$PIGOS_DIR/packages/aur-runtime.txt" "AUR Runtime Packages"
 
     if [ "$INSTALL_APPS" = "true" ]; then
         log_step "4b" "Installing Optional Desktop Applications & Tools"
-        install_pacman_packages_from_file "$DOTFILES_DIR/packages/pacman-optional.txt" "Pacman Optional Apps"
-        install_aur_packages_from_file "$DOTFILES_DIR/packages/aur-optional.txt" "AUR Optional Apps & Tools"
+        install_pacman_packages_from_file "$PIGOS_DIR/packages/pacman-optional.txt" "Pacman Optional Apps"
+        install_aur_packages_from_file "$PIGOS_DIR/packages/aur-optional.txt" "AUR Optional Apps & Tools"
     fi
 }
 
@@ -967,7 +967,7 @@ configure_system_services() {
 # ------------------------------------------------------------------------------
 # Deploy Configurations, Binaries & Assets
 # ------------------------------------------------------------------------------
-deploy_dotfiles() {
+deploy_pigos() {
     log_step "6/9" "Deploying Configuration Files, Standalone Binaries & Assets"
 
     # 1. Create Target Directory Tree
@@ -976,71 +976,71 @@ deploy_dotfiles() {
 
     # 2. Deploy Configurations from config/
     log_substep "Deploying ~/.config application trees..."
-    local config_dirs=("hypr" "quickshell" "dunst" "dotfiles" "ghostty" "yazi" "clipse" "gtk-3.0" "gtk-4.0" "environment.d" "herdr" "matugen" "wireplumber")
+    local config_dirs=("hypr" "quickshell" "dunst" "pigos" "ghostty" "yazi" "clipse" "gtk-3.0" "gtk-4.0" "environment.d" "herdr" "matugen" "wireplumber")
     for d in "${config_dirs[@]}"; do
-        if [ -d "$DOTFILES_DIR/config/$d" ]; then
+        if [ -d "$PIGOS_DIR/config/$d" ]; then
             if [ -d "$HOME/.config/$d" ] && [ ! -L "$HOME/.config/$d" ]; then
                 mkdir -p "$BACKUP_DIR"
                 cp -r "$HOME/.config/$d" "$BACKUP_DIR/"
             fi
-            cp -r "$DOTFILES_DIR/config/$d" "$HOME/.config/"
+            cp -r "$PIGOS_DIR/config/$d" "$HOME/.config/"
         fi
     done
 
-    # Ensure canonical dotfiles compatibility symlink
-    ln -sfn dotfiles "$HOME/.config/DotFiles" 2>/dev/null || true
+    # Ensure canonical pigos compatibility symlink
+    ln -sfn pigos "$HOME/.config/PigOS" 2>/dev/null || true
 
     # Ensure Quickshell QML internal module symlinks exist
     ln -sf "$HOME/.config/quickshell/qs/Commons" "$HOME/.config/quickshell/Commons" 2>/dev/null || true
     ln -sf "$HOME/.config/quickshell/qs/Ui" "$HOME/.config/quickshell/Ui" 2>/dev/null || true
 
     # Deploy Systemd user services
-    if [ -d "$DOTFILES_DIR/config/systemd/user" ]; then
+    if [ -d "$PIGOS_DIR/config/systemd/user" ]; then
         mkdir -p "$HOME/.config/systemd/user"
-        cp -r --remove-destination "$DOTFILES_DIR/config/systemd/user/"* "$HOME/.config/systemd/user/" 2>/dev/null || true
+        cp -r --remove-destination "$PIGOS_DIR/config/systemd/user/"* "$HOME/.config/systemd/user/" 2>/dev/null || true
     fi
 
     # Deploy Autostart entries
-    if [ -d "$DOTFILES_DIR/config/autostart" ]; then
+    if [ -d "$PIGOS_DIR/config/autostart" ]; then
         mkdir -p "$HOME/.config/autostart"
-        cp -r "$DOTFILES_DIR/config/autostart/"* "$HOME/.config/autostart/" 2>/dev/null || true
+        cp -r "$PIGOS_DIR/config/autostart/"* "$HOME/.config/autostart/" 2>/dev/null || true
     fi
 
     # Deploy single config files
-    [ -f "$DOTFILES_DIR/config/kdeglobals" ] && cp "$DOTFILES_DIR/config/kdeglobals" "$HOME/.config/"
-    [ -f "$DOTFILES_DIR/config/mimeapps.list" ] && cp "$DOTFILES_DIR/config/mimeapps.list" "$HOME/.config/"
-    [ -f "$DOTFILES_DIR/config/gtkrc-2.0" ] && cp "$DOTFILES_DIR/config/gtkrc-2.0" "$HOME/.gtkrc-2.0"
+    [ -f "$PIGOS_DIR/config/kdeglobals" ] && cp "$PIGOS_DIR/config/kdeglobals" "$HOME/.config/"
+    [ -f "$PIGOS_DIR/config/mimeapps.list" ] && cp "$PIGOS_DIR/config/mimeapps.list" "$HOME/.config/"
+    [ -f "$PIGOS_DIR/config/gtkrc-2.0" ] && cp "$PIGOS_DIR/config/gtkrc-2.0" "$HOME/.gtkrc-2.0"
 
     # Deploy bash profile if not present
-    if [ -f "$DOTFILES_DIR/home/.bashrc" ] && [ ! -f "$HOME/.bashrc" ]; then
-        cp "$DOTFILES_DIR/home/.bashrc" "$HOME/.bashrc"
+    if [ -f "$PIGOS_DIR/home/.bashrc" ] && [ ! -f "$HOME/.bashrc" ]; then
+        cp "$PIGOS_DIR/home/.bashrc" "$HOME/.bashrc"
     fi
-    if [ -f "$DOTFILES_DIR/home/.bash_profile" ] && [ ! -f "$HOME/.bash_profile" ]; then
-        cp "$DOTFILES_DIR/home/.bash_profile" "$HOME/.bash_profile"
+    if [ -f "$PIGOS_DIR/home/.bash_profile" ] && [ ! -f "$HOME/.bash_profile" ]; then
+        cp "$PIGOS_DIR/home/.bash_profile" "$HOME/.bash_profile"
     fi
 
     # Deploy Antigravity agent skills, rules & mechanic configs
-    if [ -d "$DOTFILES_DIR/home/.agents" ]; then
+    if [ -d "$PIGOS_DIR/home/.agents" ]; then
         log_substep "Deploying Antigravity mechanic skill, agent rules & configs..."
         mkdir -p "$HOME/.agents"
-        cp -r "$DOTFILES_DIR/home/.agents/"* "$HOME/.agents/" 2>/dev/null || true
-        [ -f "$DOTFILES_DIR/home/.agents/.skill-lock.json" ] && cp "$DOTFILES_DIR/home/.agents/.skill-lock.json" "$HOME/.agents/" 2>/dev/null || true
+        cp -r "$PIGOS_DIR/home/.agents/"* "$HOME/.agents/" 2>/dev/null || true
+        [ -f "$PIGOS_DIR/home/.agents/.skill-lock.json" ] && cp "$PIGOS_DIR/home/.agents/.skill-lock.json" "$HOME/.agents/" 2>/dev/null || true
     fi
 
     # 3. Deploy Standalone Binaries
     log_substep "Deploying custom binaries to ~/.local/bin/..."
-    if [ -d "$DOTFILES_DIR/bin" ]; then
-        cp -r "$DOTFILES_DIR/bin/"* "$HOME/.local/bin/" 2>/dev/null || true
+    if [ -d "$PIGOS_DIR/bin" ]; then
+        cp -r "$PIGOS_DIR/bin/"* "$HOME/.local/bin/" 2>/dev/null || true
         chmod +x "$HOME/.local/bin/"* 2>/dev/null || true
     fi
 
     # Deploy system-wide binaries
-    if [ -f "$DOTFILES_DIR/bin/patch-hyprland-blur" ]; then
-        sudo cp "$DOTFILES_DIR/bin/patch-hyprland-blur" /usr/local/bin/patch-hyprland-blur
+    if [ -f "$PIGOS_DIR/bin/patch-hyprland-blur" ]; then
+        sudo cp "$PIGOS_DIR/bin/patch-hyprland-blur" /usr/local/bin/patch-hyprland-blur
         sudo chmod 0755 /usr/local/bin/patch-hyprland-blur
     fi
-    if [ -f "$DOTFILES_DIR/bin/power-profile-manager" ]; then
-        sudo cp "$DOTFILES_DIR/bin/power-profile-manager" /usr/local/bin/power-profile-manager
+    if [ -f "$PIGOS_DIR/bin/power-profile-manager" ]; then
+        sudo cp "$PIGOS_DIR/bin/power-profile-manager" /usr/local/bin/power-profile-manager
         sudo chmod 0755 /usr/local/bin/power-profile-manager
     fi
 
@@ -1049,33 +1049,33 @@ deploy_dotfiles() {
     ln -sf "$HOME/.local/bin/awww-daemon" "$HOME/.local/bin/swww-daemon" 2>/dev/null || true
 
     # Deploy local libraries
-    if [ -d "$DOTFILES_DIR/lib" ]; then
-        cp -P "$DOTFILES_DIR/lib/"* "$HOME/.local/lib/" 2>/dev/null || true
+    if [ -d "$PIGOS_DIR/lib" ]; then
+        cp -P "$PIGOS_DIR/lib/"* "$HOME/.local/lib/" 2>/dev/null || true
     fi
 
     # 4. Deploy Wallpapers, Fonts, Icons & Assets
     log_substep "Deploying wallpapers to ~/.wallpaper/ and ~/Pictures/Wallpapers/..."
-    if [ -d "$DOTFILES_DIR/assets/wallpapers" ]; then
+    if [ -d "$PIGOS_DIR/assets/wallpapers" ]; then
         mkdir -p "$HOME/.wallpaper" "$HOME/Pictures/Wallpapers"
-        cp -r "$DOTFILES_DIR/assets/wallpapers/"* "$HOME/.wallpaper/" 2>/dev/null || true
-        cp -r "$DOTFILES_DIR/assets/wallpapers/"* "$HOME/Pictures/Wallpapers/" 2>/dev/null || true
+        cp -r "$PIGOS_DIR/assets/wallpapers/"* "$HOME/.wallpaper/" 2>/dev/null || true
+        cp -r "$PIGOS_DIR/assets/wallpapers/"* "$HOME/Pictures/Wallpapers/" 2>/dev/null || true
     fi
 
     log_substep "Deploying webapp icons and custom desktop launchers..."
-    if [ -d "$DOTFILES_DIR/assets/share/icons" ]; then
+    if [ -d "$PIGOS_DIR/assets/share/icons" ]; then
         mkdir -p "$HOME/.local/share/icons"
-        cp -r "$DOTFILES_DIR/assets/share/icons/"* "$HOME/.local/share/icons/" 2>/dev/null || true
+        cp -r "$PIGOS_DIR/assets/share/icons/"* "$HOME/.local/share/icons/" 2>/dev/null || true
     fi
-    if [ -d "$DOTFILES_DIR/assets/share/applications" ]; then
+    if [ -d "$PIGOS_DIR/assets/share/applications" ]; then
         mkdir -p "$HOME/.local/share/applications"
-        cp -r "$DOTFILES_DIR/assets/share/applications/"* "$HOME/.local/share/applications/" 2>/dev/null || true
+        cp -r "$PIGOS_DIR/assets/share/applications/"* "$HOME/.local/share/applications/" 2>/dev/null || true
         command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
     fi
 
     log_substep "Deploying Universal Picture-in-Picture browser extension..."
-    if [ -d "$DOTFILES_DIR/assets/hypr-pip" ]; then
+    if [ -d "$PIGOS_DIR/assets/hypr-pip" ]; then
         mkdir -p "$HOME/.local/share/hypr-pip"
-        cp -r "$DOTFILES_DIR/assets/hypr-pip/"* "$HOME/.local/share/hypr-pip/" 2>/dev/null || true
+        cp -r "$PIGOS_DIR/assets/hypr-pip/"* "$HOME/.local/share/hypr-pip/" 2>/dev/null || true
     fi
 
     local ext_path="$HOME/.local/share/hypr-pip/extension"
@@ -1102,12 +1102,12 @@ deploy_dotfiles() {
     fi
 
     log_substep "Deploying custom system and user fonts..."
-    if [ -d "$DOTFILES_DIR/assets/fonts" ]; then
+    if [ -d "$PIGOS_DIR/assets/fonts" ]; then
         mkdir -p "$HOME/.local/share/fonts"
-        cp -r "$DOTFILES_DIR/assets/fonts/"* "$HOME/.local/share/fonts/" 2>/dev/null || true
+        cp -r "$PIGOS_DIR/assets/fonts/"* "$HOME/.local/share/fonts/" 2>/dev/null || true
         if [ "$EUID" -eq 0 ] || sudo -n true 2>/dev/null; then
             sudo mkdir -p /usr/local/share/fonts 2>/dev/null || true
-            sudo cp -r "$DOTFILES_DIR/assets/fonts/"* /usr/local/share/fonts/ 2>/dev/null || true
+            sudo cp -r "$PIGOS_DIR/assets/fonts/"* /usr/local/share/fonts/ 2>/dev/null || true
         fi
         fc-cache -f 2>/dev/null || true
     fi
@@ -1125,25 +1125,25 @@ deploy_dotfiles() {
     # 6. Set Permissions on Scripts
     log_substep "Applying executable permissions on scripts..."
     chmod +x "$HOME/.config/hypr/scripts/"* 2>/dev/null || true
-    chmod +x "$HOME/.config/DotFiles/wallpaper/"*.sh "$HOME/.config/DotFiles/wallpaper/"*.py 2>/dev/null || true
-    chmod +x "$HOME/.config/DotFiles/theme/"*.sh "$HOME/.config/DotFiles/theme/"*.py 2>/dev/null || true
-    chmod +x "$HOME/.config/DotFiles/launcher/"*.sh "$HOME/.config/DotFiles/launcher/"*.py 2>/dev/null || true
+    chmod +x "$HOME/.config/PigOS/wallpaper/"*.sh "$HOME/.config/PigOS/wallpaper/"*.py 2>/dev/null || true
+    chmod +x "$HOME/.config/PigOS/theme/"*.sh "$HOME/.config/PigOS/theme/"*.py 2>/dev/null || true
+    chmod +x "$HOME/.config/PigOS/launcher/"*.sh "$HOME/.config/PigOS/launcher/"*.py 2>/dev/null || true
     chmod +x "$HOME/.config/quickshell/"*.sh "$HOME/.config/quickshell/scripts/"* 2>/dev/null || true
 
     # 7. Pacman Hyprland Blur Hook
-    if [ -f "$DOTFILES_DIR/system/etc/pacman.d/hooks/99-hyprland-blur.hook" ]; then
+    if [ -f "$PIGOS_DIR/system/etc/pacman.d/hooks/99-hyprland-blur.hook" ]; then
         sudo mkdir -p /etc/pacman.d/hooks
-        sudo cp "$DOTFILES_DIR/system/etc/pacman.d/hooks/99-hyprland-blur.hook" /etc/pacman.d/hooks/99-hyprland-blur.hook
+        sudo cp "$PIGOS_DIR/system/etc/pacman.d/hooks/99-hyprland-blur.hook" /etc/pacman.d/hooks/99-hyprland-blur.hook
         if [ -x /usr/local/bin/patch-hyprland-blur ]; then
             sudo /usr/local/bin/patch-hyprland-blur 2>/dev/null || true
         fi
     fi
 
     # 8. Build & Install Nautilus Dynamic Theme Reloader Extension (if GCC present)
-    if [ -d "$HOME/.config/DotFiles/theme/nautilus-extension" ] && command -v gcc >/dev/null 2>&1; then
+    if [ -d "$HOME/.config/PigOS/theme/nautilus-extension" ] && command -v gcc >/dev/null 2>&1; then
         log_substep "Compiling and installing Nautilus Dynamic Theme Reloader extension..."
         (
-            cd "$HOME/.config/DotFiles/theme/nautilus-extension"
+            cd "$HOME/.config/PigOS/theme/nautilus-extension"
             make clean >/dev/null 2>&1 || true
             make >/dev/null 2>&1 || true
             if [ -f "libnautilus-theme-reloader.so" ]; then
@@ -1170,35 +1170,35 @@ deploy_dotfiles() {
 }
 
 # ------------------------------------------------------------------------------
-# Dotfiles Shell Python Virtual Environment (materialyoucolor)
+# PigOS Shell Python Virtual Environment (materialyoucolor)
 # ------------------------------------------------------------------------------
-setup_dotfiles_venv() {
-    log_step "7/9" "Setting up Dotfiles Shell Python Virtual Environment"
+setup_pigos_venv() {
+    log_step "7/9" "Setting up PigOS Shell Python Virtual Environment"
 
     local venv="$HOME/.local/state/quickshell/.venv"
     if [ -x "$venv/bin/python" ]; then
-        log_substep "Dotfiles Python venv already exists at ${venv}. Verifying dependencies..."
+        log_substep "PigOS Python venv already exists at ${venv}. Verifying dependencies..."
         "$venv/bin/python" -c "import PIL, materialyoucolor" 2>/dev/null && {
-            log_success "Dotfiles Python venv dependencies are verified."
+            log_success "PigOS Python venv dependencies are verified."
             return 0
         }
     fi
 
-    log_substep "Creating Dotfiles Python venv at ${venv}..."
+    log_substep "Creating PigOS Python venv at ${venv}..."
     mkdir -p "$HOME/.local/state/quickshell"
     python3 -m venv "$venv" || {
-        log_warn "Failed to create Python venv for Dotfiles shell. Skipping."
+        log_warn "Failed to create Python venv for PigOS shell. Skipping."
         return 1
     }
 
     log_substep "Installing Python dependencies (pillow, materialyoucolor)..."
     "$venv/bin/pip" install --quiet --upgrade pip || true
     if ! "$venv/bin/pip" install --quiet pillow materialyoucolor; then
-        log_warn "Failed to install Python dependencies into the Dotfiles venv."
+        log_warn "Failed to install Python dependencies into the PigOS venv."
         return 1
     fi
 
-    log_success "Dotfiles Python venv ready."
+    log_success "PigOS Python venv ready."
 }
 
 # ------------------------------------------------------------------------------
@@ -1210,8 +1210,8 @@ configure_sddm_theme() {
 
     # Deploy SDDM theme (hyprland-sddm)
     local sddm_source_dir=""
-    if [ -d "$DOTFILES_DIR/assets/themes/sddm/hyprland-sddm" ]; then
-        sddm_source_dir="$DOTFILES_DIR/assets/themes/sddm/hyprland-sddm"
+    if [ -d "$PIGOS_DIR/assets/themes/sddm/hyprland-sddm" ]; then
+        sddm_source_dir="$PIGOS_DIR/assets/themes/sddm/hyprland-sddm"
     fi
 
     if [ -n "$sddm_source_dir" ] && [ -f "$sddm_source_dir/install.sh" ]; then
@@ -1222,13 +1222,13 @@ configure_sddm_theme() {
     fi
 
     # Configure SDDM configs
-    if [ -f "$DOTFILES_DIR/system/etc/sddm.conf.d/hyprland-sddm.conf" ]; then
+    if [ -f "$PIGOS_DIR/system/etc/sddm.conf.d/hyprland-sddm.conf" ]; then
         sudo mkdir -p /etc/sddm.conf.d
-        sudo cp "$DOTFILES_DIR/system/etc/sddm.conf.d/hyprland-sddm.conf" /etc/sddm.conf.d/hyprland-sddm.conf
+        sudo cp "$PIGOS_DIR/system/etc/sddm.conf.d/hyprland-sddm.conf" /etc/sddm.conf.d/hyprland-sddm.conf
     fi
-    if [ -f "$DOTFILES_DIR/system/etc/sddm.conf.d/theme.conf" ]; then
+    if [ -f "$PIGOS_DIR/system/etc/sddm.conf.d/theme.conf" ]; then
         sudo mkdir -p /etc/sddm.conf.d
-        sudo cp "$DOTFILES_DIR/system/etc/sddm.conf.d/theme.conf" /etc/sddm.conf.d/theme.conf
+        sudo cp "$PIGOS_DIR/system/etc/sddm.conf.d/theme.conf" /etc/sddm.conf.d/theme.conf
     fi
 
     # Ensure SDDM user has access to wallpapers and fallback
@@ -1244,10 +1244,10 @@ configure_sddm_theme() {
     sudo chmod 666 /usr/share/sddm/themes/hyprland-sddm/background.png 2>/dev/null || true
 
     # Deploy GRUB theme if GRUB is active
-    if [ "$BOOTLOADER_TYPE" = "GRUB" ] && [ -d "$DOTFILES_DIR/assets/themes/grub/silent" ]; then
+    if [ "$BOOTLOADER_TYPE" = "GRUB" ] && [ -d "$PIGOS_DIR/assets/themes/grub/silent" ]; then
         log_substep "Configuring silent GRUB bootloader theme..."
         sudo mkdir -p /boot/grub/themes/silent
-        sudo cp -r "$DOTFILES_DIR/assets/themes/grub/silent/"* /boot/grub/themes/silent/
+        sudo cp -r "$PIGOS_DIR/assets/themes/grub/silent/"* /boot/grub/themes/silent/
 
         if [ -f /etc/default/grub ]; then
             # Set GRUB theme
@@ -1330,8 +1330,8 @@ img.save('$HOME/.wallpaper/Wall.png')
     fi
 
     log_substep "Running dynamic Material You theme generator on: ${wp_target}..."
-    if [ -f "$HOME/.config/DotFiles/theme/apply-theme.sh" ]; then
-        bash "$HOME/.config/DotFiles/theme/apply-theme.sh" "$wp_target" || true
+    if [ -f "$HOME/.config/PigOS/theme/apply-theme.sh" ]; then
+        bash "$HOME/.config/PigOS/theme/apply-theme.sh" "$wp_target" || true
     fi
 }
 
@@ -1348,9 +1348,9 @@ show_banner() {
     echo "  ██║  ██║   ██║   ██║     ██║  ██║███████╗██║  ██║██║ ╚████║██████╔╝"
     echo "  ╚═╝  ╚═╝   ╚═╝   ╚═╝     ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝╚═╝  ╚═══╝╚═════╝ "
     echo -e "${NC}"
-    echo -e "  ${BOLD}Arch Linux Universal Hyprland & Quickshell Dotfiles Suite${NC}"
+    echo -e "  ${BOLD}Arch Linux Universal Hyprland & Quickshell PigOS Suite${NC}"
     echo -e "  Universal Installer & Intelligent Hardware Driver Engine"
-    echo -e "  Repository: ${BLUE}${DOTFILES_DIR}${NC}"
+    echo -e "  Repository: ${BLUE}${PIGOS_DIR}${NC}"
     echo "------------------------------------------------------------------------------"
 }
 
@@ -1391,14 +1391,14 @@ run_full_install() {
     install_and_configure_drivers
     install_all_packages
     configure_system_services
-    deploy_dotfiles
-    setup_dotfiles_venv
+    deploy_pigos
+    setup_pigos_venv
     configure_sddm_theme
     initialize_theming
 
     echo
     echo "=============================================================================="
-    log_success "Universal Dotfiles Installation Completed Successfully!"
+    log_success "Universal PigOS Installation Completed Successfully!"
     echo "=============================================================================="
     echo -e "  ${BOLD}Summary:${NC}"
     echo -e "  • All hardware drivers & microcode configured for your system."
@@ -1445,8 +1445,8 @@ case "${1:-}" in
     --config-only)
         show_banner
         check_arch_linux
-        deploy_dotfiles
-        setup_dotfiles_venv
+        deploy_pigos
+        setup_pigos_venv
         initialize_theming
         log_success "Configurations and assets deployed successfully to ${HOME}."
         exit 0
@@ -1461,7 +1461,7 @@ case "${1:-}" in
     --help|-h)
         echo -e "${BOLD}Usage:${NC} $0 [OPTIONS]"
         echo
-        echo "Universal Arch Linux Hyprland & Quickshell Dotfiles Setup"
+        echo "Universal Arch Linux Hyprland & Quickshell PigOS Setup"
         echo
         echo "Options:"
         echo "  -y, --auto, --yes     Run universal auto-installation (unattended)"
@@ -1505,8 +1505,8 @@ case "${1:-}" in
                 ;;
             5)
                 check_arch_linux
-                deploy_dotfiles
-                setup_dotfiles_venv
+                deploy_pigos
+                setup_pigos_venv
                 initialize_theming
                 log_success "Configurations deployed successfully!"
                 ;;

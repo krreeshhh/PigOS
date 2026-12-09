@@ -31,7 +31,7 @@ QtObject {
     property color popupSurfaceSelected: Qt.rgba(theme.surfaceSelected.r, theme.surfaceSelected.g, theme.surfaceSelected.b, 0.60)
     property color popupBorder: Qt.rgba(theme.outline.r, theme.outline.g, theme.outline.b, 0.30)
 
-    // Dotfiles-inspired layer system (all derived from the dynamic colors above)
+    // PigOS-inspired layer system (all derived from the dynamic colors above)
     property color colLayer0: Qt.rgba(theme.background.r, theme.background.g, theme.background.b, 0.55)
     property color colLayer0Border: Qt.rgba(theme.outline.r, theme.outline.g, theme.outline.b, 0.35)
     property color colLayer1: Qt.rgba(theme.surface.r, theme.surface.g, theme.surface.b, 0.42)
@@ -62,7 +62,7 @@ QtObject {
 
     // Process to dynamically read generated Material You colors
     property var themeProc: Process {
-        command: ["python3", "-c", "import json; d = json.load(open('/home/Krish/.config/DotFiles/theme/colors.json'))['colors']; print('|'.join([d.get(k,'') for k in ['primary','on_primary','primary_container','secondary','background','surface','surface_variant','surface_selected','on_surface','on_surface_variant','outline','outline_subtle','error']]))"]
+        command: ["python3", "-c", "import json; d = json.load(open('/home/Krish/.config/PigOS/theme/colors.json'))['colors']; print('|'.join([d.get(k,'') for k in ['primary','on_primary','primary_container','secondary','background','surface','surface_variant','surface_selected','on_surface','on_surface_variant','outline','outline_subtle','error']]))"]
         stdout: SplitParser {
             onRead: (line) => {
                 line = line.trim();

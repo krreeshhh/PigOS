@@ -2,12 +2,12 @@
 
 ~/.config/hypr/ <= config/hypr/
 ~/.config/quickshell/ <= config/quickshell/
-~/.config/dotfiles/ <= config/dotfiles/
+~/.config/pigos/ <= config/pigos/
 ~/.config/matugen/ <= config/matugen/
-~/.local/share/icons/hicolor/scalable/apps/dotfiles.svg <= assets/share/icons/hicolor/scalable/apps/dotfiles.svg
+~/.local/share/icons/hicolor/scalable/apps/pigos.svg <= assets/share/icons/hicolor/scalable/apps/pigos.svg
 ~/.local/share/fonts/GoogleSansFlex.ttf <= assets/fonts/GoogleSansFlex.ttf
 ~/.config/dunst/ <= config/dunst/
-~/.config/DotFiles/ <= config/DotFiles/ (symlink -> dotfiles)
+~/.config/PigOS/ <= config/PigOS/ (symlink -> pigos)
 ~/.config/ghostty/ <= config/ghostty/
 ~/.config/yazi/ <= config/yazi/
 ~/.config/wireplumber/ <= config/wireplumber/

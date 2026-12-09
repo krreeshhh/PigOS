@@ -7,12 +7,12 @@
    - Symlinks: ~/.local/bin/swww -> awww, ~/.local/bin/swww-daemon -> awww-daemon
    - Type: Animated wallpaper daemon for Wayland supporting smooth 144Hz cubic-bezier transitions.
    - Fallback: Standard `swww` or `swaybg` (already implemented in apply-wallpaper.sh).
-   - Reinstallation: Copy from Dotfiles/bin or compile swww/awww from source.
+   - Reinstallation: Copy from PigOS/bin or compile swww/awww from source.
 
 2. clipse
    - Location: ~/.local/bin/clipse
    - Type: TUI/GUI clipboard manager binary running in daemon mode (`clipse -listen`) and pinned window mode (`ghostty -e clipse`).
-   - Reinstallation: Copy binary from Dotfiles/bin or download upstream release binary from GitHub.
+   - Reinstallation: Copy binary from PigOS/bin or download upstream release binary from GitHub.
 
 3. hypr-pip-helper
    - Location: ~/.local/bin/hypr-pip-helper
@@ -35,7 +35,7 @@
 6. yazi & ya
    - Location: ~/.local/bin/yazi, ~/.local/bin/ya
    - Type: Terminal file manager binary.
-   - Reinstallation: Copied from Dotfiles/bin or installed via `pacman -S yazi`.
+   - Reinstallation: Copied from PigOS/bin or installed via `pacman -S yazi`.
 
 7. SDDM Theme (hyprland-sddm)
    - Location: /usr/share/sddm/themes/hyprland-sddm (Source: ~/hyprland-sddm)

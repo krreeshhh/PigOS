@@ -5,7 +5,7 @@ import Quickshell
 import Quickshell.Io
 import "popups"
 
-// Launcher/auth host. The Dotfiles shell owns the bar and
+// Launcher/auth host. The PigOS shell owns the bar and
 // sidebars; this default Quickshell instance keeps the previous app launcher
 // and the graphical auth/prompt dialogs (used by the sudo askpass helper).
 ShellRoot {
