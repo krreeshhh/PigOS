@@ -94,6 +94,9 @@ Variants {
 
         onWallpaperPathChanged: {
             bgRoot.updateZoomScale();
+            if (!bgRoot.wallpaperSafetyTriggered && !bgRoot.wallpaperIsVideo && bgRoot.wallpaperPath !== "") {
+                bgContainer.startWallpaperTransition(bgRoot.wallpaperPath);
+            }
             // Clock position gets updated after zoom scale is updated
         }
 
@@ -120,20 +123,104 @@ Variants {
                     // Big picture; scale < 1; will zoom out the picture
                     // Choose max number so every side will fit
                     bgRoot.minSuitableScale = Math.max(screenWidth / width, screenHeight / height);
+                    if (bgContainer.isTransitioning && wallpaper.status === Image.Ready && !wallpaperTransitionAnim.running) {
+                        wallpaperTransitionAnim.restart();
+                    }
                 }
             }
         }
 
         Item {
+            id: bgContainer
             anchors.fill: parent
+
+            property string activeSource: ""
+            property bool isTransitioning: false
+            property real revealProgress: 1.0
+
+            Component.onCompleted: {
+                activeSource = bgRoot.wallpaperSafetyTriggered ? "" : bgRoot.wallpaperPath;
+            }
+
+            function startWallpaperTransition(newPath) {
+                if (activeSource !== "" && activeSource !== newPath) {
+                    previousWallpaper.prevX = wallpaper.x;
+                    previousWallpaper.prevY = wallpaper.y;
+                    previousWallpaper.prevW = wallpaper.width;
+                    previousWallpaper.prevH = wallpaper.height;
+                    previousWallpaper.source = wallpaper.source;
+                    previousWallpaper.fadeOpacity = 1.0;
+                    wallpaper.transitionScale = 1.04;
+                    isTransitioning = true;
+                }
+                activeSource = newPath;
+            }
+
+            // Previous wallpaper stays frozen on top and dissolves smoothly once the new wallpaper is ready
+            Image {
+                id: previousWallpaper
+                property real prevX: 0
+                property real prevY: 0
+                property real prevW: bgRoot.screen.width
+                property real prevH: bgRoot.screen.height
+                property real fadeOpacity: 1.0
+                z: 1
+                visible: source != "" && fadeOpacity > 0 && !blurLoader.active && !bgRoot.wallpaperIsVideo
+                opacity: fadeOpacity
+                x: prevX
+                y: prevY
+                width: prevW
+                height: prevH
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: false
+                cache: true
+                smooth: true
+            }
+
+            ParallelAnimation {
+                id: wallpaperTransitionAnim
+                NumberAnimation {
+                    target: previousWallpaper
+                    property: "fadeOpacity"
+                    from: 1.0
+                    to: 0.0
+                    duration: 1500
+                    easing.type: Easing.InOutCubic
+                }
+                NumberAnimation {
+                    target: wallpaper
+                    property: "transitionScale"
+                    from: 1.04
+                    to: 1.0
+                    duration: 1600
+                    easing.type: Easing.InOutCubic
+                }
+                onFinished: {
+                    bgContainer.isTransitioning = false;
+                    previousWallpaper.source = "";
+                    previousWallpaper.fadeOpacity = 1.0;
+                    wallpaper.transitionScale = 1.0;
+                }
+            }
 
             // Wallpaper
             StyledImage {
                 id: wallpaper
+                property real transitionScale: 1.0
+                z: 0
                 visible: opacity > 0 && !blurLoader.active
                 opacity: (status === Image.Ready && !bgRoot.wallpaperIsVideo) ? 1 : 0
-                cache: false
-                smooth: false
+                scale: transitionScale
+                transformOrigin: Item.Center
+                cache: true
+                smooth: true
+                asynchronous: true
+
+                onStatusChanged: {
+                    if (status === Image.Ready && bgContainer.isTransitioning && !getWallpaperSizeProc.running && !wallpaperTransitionAnim.running) {
+                        wallpaperTransitionAnim.restart();
+                    }
+                }
 
                 property int workspaceIndex: (bgRoot.monitor.activeWorkspace?.id ?? 1) - 1
                 property real middleFraction: 0.5
@@ -180,7 +267,7 @@ Variants {
                     return - bgRoot.parallaxTotalPixelsY * usedFractionY;
                 }
 
-                source: bgRoot.wallpaperSafetyTriggered ? "" : bgRoot.wallpaperPath
+                source: bgRoot.wallpaperSafetyTriggered ? "" : bgContainer.activeSource
                 fillMode: Image.PreserveAspectCrop
                 Behavior on x {
                     NumberAnimation {
