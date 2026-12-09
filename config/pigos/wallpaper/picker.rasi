@@ -2,14 +2,14 @@
  * Wallpaper Picker RASI Theme - Dynamic Material You
  **/
 * {
-    bg:           #13110f;
-    bg-card:      #1f1b18;
-    bg-hover:     #2c2420;
-    bg-selected:  #41281a;
+    bg:           #121011;
+    bg-card:      #1d1a1b;
+    bg-hover:     #282325;
+    bg-selected:  #34272c;
     fg:           #FFFFFF;
     fg-alt:       #A5A5AA;
-    accent:       #f3a171;
-    border-subtle: #41352f;
+    accent:       #d490ad;
+    border-subtle: #3b3437;
 
     font: "JetBrainsMono Nerd Font 10";
     background-color: transparent;
