@@ -1309,7 +1309,9 @@ initialize_theming() {
     fi
 
     local wp_target=""
-    if [ -f "$HOME/.wallpaper/Reze.png" ]; then
+    if [ -f "$HOME/.wallpaper/PigOS-Obsidian.jpg" ]; then
+        wp_target="$HOME/.wallpaper/PigOS-Obsidian.jpg"
+    elif [ -f "$HOME/.wallpaper/Reze.png" ]; then
         wp_target="$HOME/.wallpaper/Reze.png"
     elif [ -d "$HOME/.wallpaper" ]; then
         local first_wp

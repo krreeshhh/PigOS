@@ -16,7 +16,7 @@ if [ -f "$CONFIG_FILE" ]; then
 fi
 
 STATE_FILE="${STATE_FILE:-$HOME/.config/PigOS/wallpaper/current}"
-DEFAULT_WALLPAPER="${DEFAULT_WALLPAPER:-$HOME/.wallpaper/Wall.png}"
+DEFAULT_WALLPAPER="${DEFAULT_WALLPAPER:-$HOME/.wallpaper/PigOS-Obsidian.jpg}"
 WALLPAPER_MODE="${WALLPAPER_MODE:-crop}"
 WALLPAPER_BACKEND="${WALLPAPER_BACKEND:-awww}"
 
@@ -131,7 +131,6 @@ fi
 
 # Regenerate PigOS Quickshell Material You colors
 if command -v matugen >/dev/null 2>&1 && [ -f "$HOME/.config/matugen/config.toml" ]; then
-    PIGOS_CONFIG="$HOME/.config/pigos/config.json"
     PIGOS_MODE="dark"
     if command -v gsettings >/dev/null 2>&1; then
         if [ "$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null | tr -d "'")" = "prefer-light" ]; then
@@ -139,9 +138,16 @@ if command -v matugen >/dev/null 2>&1 && [ -f "$HOME/.config/matugen/config.toml
         fi
     fi
     matugen image "$TARGET_WALLPAPER" --source-color-index 0 --mode "$PIGOS_MODE" --type scheme-tonal-spot >/dev/null 2>&1 || true
-    if [ -f "$PIGOS_CONFIG" ] && command -v jq >/dev/null 2>&1; then
+fi
+
+# Always update PigOS Quickshell wallpaperPath & thumbnailPath in config.json
+PIGOS_CONFIG="$HOME/.config/pigos/config.json"
+if [ -f "$PIGOS_CONFIG" ]; then
+    if command -v jq >/dev/null 2>&1; then
         jq --arg p "$TARGET_WALLPAPER" '.background.wallpaperPath = $p | .background.thumbnailPath = $p' "$PIGOS_CONFIG" > "$PIGOS_CONFIG.tmp" \
             && mv "$PIGOS_CONFIG.tmp" "$PIGOS_CONFIG" || rm -f "$PIGOS_CONFIG.tmp"
+    elif command -v python3 >/dev/null 2>&1; then
+        python3 -c "import json,sys; p=sys.argv[1]; cfg=sys.argv[2]; d=json.load(open(cfg)); d.setdefault('background',{})['wallpaperPath']=p; d['background']['thumbnailPath']=p; json.dump(d,open(cfg,'w'),indent=4)" "$TARGET_WALLPAPER" "$PIGOS_CONFIG" 2>/dev/null || true
     fi
 fi
 
