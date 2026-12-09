@@ -1,8 +1,8 @@
-export ANDROID_HOME="/home/Krish/Android/Sdk"
-export ANDROID_SDK_ROOT="/home/Krish/Android/Sdk"
-export PATH="/home/Krish/development/flutter/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:/home/Krish/android-studio/bin:/home/Krish/.local/bin:$PATH"
-export QML_IMPORT_PATH="/home/Krish/.config/quickshell:${QML_IMPORT_PATH:-}"
-export QML2_IMPORT_PATH="/home/Krish/.config/quickshell:${QML2_IMPORT_PATH:-}"
+export ANDROID_HOME="$HOME/Android/Sdk"
+export ANDROID_SDK_ROOT="$HOME/Android/Sdk"
+export PATH="$HOME/development/flutter/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$HOME/android-studio/bin:$HOME/.local/bin:$PATH"
+export QML_IMPORT_PATH="$HOME/.config/quickshell:${QML_IMPORT_PATH:-}"
+export QML2_IMPORT_PATH="$HOME/.config/quickshell:${QML2_IMPORT_PATH:-}"
 #
 # ~/.bashrc
 #
@@ -25,7 +25,7 @@ export BROWSER=brave-origin
 export EDITOR=nvim
 export VISUAL=nvim
 export DEFAULT_AGENT=omp
-export SUDO_ASKPASS="/home/Krish/.local/bin/mechanic-askpass"
+export SUDO_ASKPASS="$HOME/.local/bin/mechanic-askpass"
 
 alias a='agent'
 

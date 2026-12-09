@@ -1,0 +1,13 @@
+{
+  "theme": "Dark",
+  "theme_dark": "dark",
+  "link_target": "Browser",
+  "font_size": 10,
+  "agent_command": "",
+  "prompt_style": "pure",
+  "git": {
+    "sidebar_folded": [
+      "remotes"
+    ]
+  }
+}
