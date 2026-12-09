@@ -1,10 +1,10 @@
 <div align="center">
 
-# DotFiles
+# PigOS
 
 ### Arch Linux · Hyprland · Quickshell · Material You
 
-A reproducible, fully-integrated Wayland desktop environment built on Arch Linux. Featuring the Dotfiles Quickshell shell (a fork of upstream dots-hyprland, GPL-3.0) with a Lua-configured Hyprland compositor, automated Material You dynamic color scheme generation from wallpapers, and custom helper daemons.
+A reproducible, fully-integrated Wayland desktop environment built on Arch Linux. Featuring the PigOS Quickshell shell (a fork of upstream dots-hyprland, GPL-3.0) with a Lua-configured Hyprland compositor, automated Material You dynamic color scheme generation from wallpapers, and custom helper daemons.
 
 <p align="center">
   <img src="https://img.shields.io/badge/OS-Arch%20Linux-1793D1?style=flat-square&logo=arch-linux&logoColor=white" alt="Arch Linux" />
@@ -47,7 +47,7 @@ This setup is built for performance, aesthetics, and deterministic reproduction 
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                           HYPRLAND (LUA API)                            │
 │  ┌──────────────────┐  ┌─────────────────────┐  ┌────────────────────┐  │
-│  │    DOTFILES      │  │    DYNAMIC THEME    │  │   UNIVERSAL PiP    │  │
+│  │    PIGOS      │  │    DYNAMIC THEME    │  │   UNIVERSAL PiP    │  │
 │  │  Desktop Bar     │  │   Palette Extractor │  │   Helper Daemon    │  │
 │  │  Right Sidebar   │  │   Wallpaper Picker  │  │  Browser Extension │  │
 │  │   OSD / Session  │  │   Matugen + Live    │  │   Floating Manager │  │
@@ -68,11 +68,11 @@ This setup is built for performance, aesthetics, and deterministic reproduction 
 | Layer | Component | Implementation Details |
 | :--- | :--- | :--- |
 | **Compositor** | Hyprland | Configured with native Lua API (`hyprland.lua`), custom gestures, blur layer rules, and hotkey bindings. |
-| **Desktop Shell** | Quickshell (Dotfiles fork of upstream dots-hyprland, GPL-3.0) | QML bar with pill workspace pager, right sidebar (uptime, quick toggles, notification centre, calendar/To-Do/Timer), network and bluetooth controls, audio OSD, and session menu. |
+| **Desktop Shell** | Quickshell (PigOS fork of upstream dots-hyprland, GPL-3.0) | QML bar with pill workspace pager, right sidebar (uptime, quick toggles, notification centre, calendar/To-Do/Timer), network and bluetooth controls, audio OSD, and session menu. |
 | **Launcher** | Quickshell AppLauncher (legacy host) | Native QML full-screen application launcher with integrated webapps and plugin management, with an overview command palette available via `SUPER + TAB`. |
-| **Theme Engine** | Material You (`config/dotfiles/theme`) + `matugen` | Dual engine: `generate-theme.py` for Hyprland/GTK/Dunst/Ghostty, and `matugen` (with `materialyoucolor` venv) for the Dotfiles shell palette. |
+| **Theme Engine** | Material You (`config/pigos/theme`) + `matugen` | Dual engine: `generate-theme.py` for Hyprland/GTK/Dunst/Ghostty, and `matugen` (with `materialyoucolor` venv) for the PigOS shell palette. |
 | **Wallpaper Picker** | Custom 3D Carousel | OpenGL and Python wallpaper selector with instant theme regeneration and swww transitions. |
-| **Notifications** | Quickshell (Dotfiles notification server) | Notifications are owned by the Dotfiles shell; unread badge in the bar, top-right popups. |
+| **Notifications** | Quickshell (PigOS notification server) | Notifications are owned by the PigOS shell; unread badge in the bar, top-right popups. |
 | **Picture-in-Picture**| Hypr-PiP | Background Python daemon + Chromium browser extension for universal floating video pin management. |
 | **Terminal** | Ghostty | High-performance GPU-accelerated terminal running at 0.20 background opacity with blur. |
 | **File Manager** | Nautilus + Yazi | GTK4 graphical manager (Nautilus) alongside terminal file manager (Yazi). |
@@ -107,12 +107,12 @@ The default modifier key is `SUPER` (`Mod4`).
 | :--- | :--- |
 | `SUPER + RETURN` | Launch Ghostty terminal |
 | `SUPER + SPACE` | Toggle Quickshell application launcher |
-| `SUPER + C` / `SUPER + N` | Toggle Dotfiles right sidebar |
-| `SUPER + SHIFT + N` | Close Dotfiles right sidebar |
-| `SUPER + TAB` | Toggle Dotfiles overview/search palette |
+| `SUPER + C` / `SUPER + N` | Toggle PigOS right sidebar |
+| `SUPER + SHIFT + N` | Close PigOS right sidebar |
+| `SUPER + TAB` | Toggle PigOS overview/search palette |
 | `SUPER + E` | Open Nautilus file manager |
 | `SUPER + B` | Launch default browser |
-| `SUPER + ESCAPE` | Toggle Dotfiles session & power menu |
+| `SUPER + ESCAPE` | Toggle PigOS session & power menu |
 | `SUPER + V` (Clipboard) | Open Clipse clipboard history |
 | `SUPER + SHIFT + S` | Interactive area screenshot (slurp + grim) |
 | `SUPER + W` | Open 3D wallpaper carousel picker |
@@ -121,11 +121,11 @@ The default modifier key is `SUPER` (`Mod4`).
 
 | Key | Action |
 | :--- | :--- |
-| `XF86AudioRaiseVolume` | Volume +5% (Triggers Dotfiles OSD) |
-| `XF86AudioLowerVolume` | Volume -5% (Triggers Dotfiles OSD) |
+| `XF86AudioRaiseVolume` | Volume +5% (Triggers PigOS OSD) |
+| `XF86AudioLowerVolume` | Volume -5% (Triggers PigOS OSD) |
 | `XF86AudioMute` | Toggle audio mute |
-| `XF86MonBrightnessUp` / `F8` | Brightness +5% (Triggers Dotfiles OSD) |
-| `XF86MonBrightnessDown` / `F7` | Brightness -5% (Triggers Dotfiles OSD) |
+| `XF86MonBrightnessUp` / `F8` | Brightness +5% (Triggers PigOS OSD) |
+| `XF86MonBrightnessDown` / `F7` | Brightness -5% (Triggers PigOS OSD) |
 | `XF86AudioPlay` / `Pause` | Play / Pause active MPRIS player |
 | `XF86AudioNext` / `Prev` | Next / Previous track |
 
@@ -142,8 +142,8 @@ The default modifier key is `SUPER` (`Mod4`).
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/krreeshhh/DotFiles.git ~/Dotfiles
-cd ~/Dotfiles
+git clone https://github.com/krreeshhh/PigOS.git ~/PigOS
+cd ~/PigOS
 ```
 
 ### 2. Universal Hardware Detection & Launcher
@@ -192,7 +192,7 @@ The suite features an Intelligent Hardware Detection Engine (`install.sh`) that 
 ## ⟡ Repository File Structure
 
 ```text
-dotfiles/
+pigos/
 ├── assets/
 │   ├── fonts/               # Custom fonts (The Last Shuriken, Torus, Material Symbols, Google Sans)
 │   ├── hypr-pip/            # Chromium extension for Universal Picture-in-Picture
@@ -204,8 +204,8 @@ dotfiles/
 ├── config/
 │   ├── autostart/           # User desktop autostart entries
 │   ├── clipse/              # Clipboard manager config and custom theme
-│   ├── dotfiles/            # Unified dotfiles core (theme engine, wallpaper picker, launcher, config.json)
-│   │   └── DotFiles -> dotfiles # Compatibility symlink for legacy path support
+│   ├── pigos/            # Unified pigos core (theme engine, wallpaper picker, launcher, config.json)
+│   │   └── PigOS -> pigos # Compatibility symlink for legacy path support
 │   ├── dunst/               # Notification styling and rules
 │   ├── environment.d/       # Session environment variables
 │   ├── fastfetch/           # System information display layout
@@ -215,12 +215,12 @@ dotfiles/
 │   ├── herdr/               # Multi-agent process manager config
 │   ├── hypr/                # Hyprland compositor config (hyprland.lua, pip.lua, helper scripts)
 │   ├── kdeglobals           # KDE application theming integration
-│   ├── matugen/             # Matugen templates & config (Dotfiles shell palette)
+│   ├── matugen/             # Matugen templates & config (PigOS shell palette)
 │   ├── mimeapps.list        # Default file type association handlers
 │   ├── quickshell/          # Quickshell desktop shell, status bar, and control panels
 │   ├── systemd/user/        # Systemd user services (hypr-pip, quickshell, battery-alert)
 │   └── yazi/                # Modern terminal file manager configuration
-├── home/                    # User home dotfiles (.bashrc, .bash_profile, Antigravity agent skills)
+├── home/                    # User home pigos (.bashrc, .bash_profile, Antigravity agent skills)
 ├── lib/                     # Bundled layer-shell runtime helper libraries
 ├── metadata/                # Architecture specifications, permission matrices, and path maps
 ├── packages/                # Explicit package manifests (pacman, AUR, fonts, manual)
@@ -258,4 +258,4 @@ This runs a test suite (72 automated checks) covering:
 
 ## License
 
-This configuration is released under the [MIT License](LICENSE), except the vendored Dotfiles shell tree under `config/quickshell/dotfiles/`, which is GPL-3.0 and is based on [`end-4/dots-hyprland`](https://github.com/end-4/dots-hyprland) (see `NOTICE.md` and `LICENSE-GPL-3.0` inside that tree).
+This configuration is released under the [MIT License](LICENSE), except the vendored PigOS shell tree under `config/quickshell/pigos/`, which is GPL-3.0 and is based on [`end-4/dots-hyprland`](https://github.com/end-4/dots-hyprland) (see `NOTICE.md` and `LICENSE-GPL-3.0` inside that tree).

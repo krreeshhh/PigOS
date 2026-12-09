@@ -1,6 +1,6 @@
-# Reduced matugen config for the Dotfiles Quickshell shell.
+# Reduced matugen config for the PigOS Quickshell shell.
 # Only generates what the shell itself consumes, so the existing
-# ~/.config/DotFiles theme pipeline keeps owning GTK/Hyprland locks etc.
+# ~/.config/PigOS theme pipeline keeps owning GTK/Hyprland locks etc.
 
 [config]
 version_check = false

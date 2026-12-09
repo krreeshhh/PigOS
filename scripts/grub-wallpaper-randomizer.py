@@ -18,7 +18,7 @@ from PIL import Image, ImageDraw, ImageOps
 
 WALLPAPER_DIR = os.path.expanduser("~/.wallpaper")
 GRUB_THEME_DIR = "/boot/grub/themes/qylock-sword"
-DOTFILES_THEME_DIR = os.path.expanduser("~/Dotfiles/assets/themes/grub/qylock-sword")
+PIGOS_THEME_DIR = os.path.expanduser("~/PigOS/assets/themes/grub/qylock-sword")
 STATE_FILE = os.path.expanduser("~/.cache/last_grub_wallpaper")
 SYSTEM_STATE_FILE = "/var/tmp/last_grub_wallpaper"
 TARGET_WIDTH = 1920
@@ -151,7 +151,7 @@ def main():
             print(f"Error: Specified wallpaper not found: {args.wallpaper}", file=sys.stderr)
             sys.exit(1)
     elif args.sync_current:
-        current_file = os.path.expanduser("~/.config/DotFiles/wallpaper/current")
+        current_file = os.path.expanduser("~/.config/PigOS/wallpaper/current")
         if os.path.isfile(current_file):
             try:
                 with open(current_file, "r", encoding="utf-8") as f:
@@ -171,12 +171,12 @@ def main():
 
     # Destination paths
     boot_target = os.path.join(GRUB_THEME_DIR, "background.png")
-    dotfiles_target = os.path.join(DOTFILES_THEME_DIR, "background.png")
+    pigos_target = os.path.join(PIGOS_THEME_DIR, "background.png")
 
-    # 1. Render directly to Dotfiles if writable
-    if os.path.isdir(DOTFILES_THEME_DIR):
+    # 1. Render directly to PigOS if writable
+    if os.path.isdir(PIGOS_THEME_DIR):
         try:
-            process_image(selected_wp, dotfiles_target)
+            process_image(selected_wp, pigos_target)
         except Exception:
             pass
 

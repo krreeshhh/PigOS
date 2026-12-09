@@ -43,6 +43,6 @@ case "$scheme_variant_str" in
         ;;
 esac
 
-source "$(eval echo $DOTFILES_VIRTUAL_ENV)/bin/activate"
+source "$(eval echo $PIGOS_VIRTUAL_ENV)/bin/activate"
 kde-material-you-colors "$mode_flag" --color "$color" -sv "$sv_num"
 deactivate

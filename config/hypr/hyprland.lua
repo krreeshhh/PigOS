@@ -46,7 +46,7 @@ local browser         = "brave-origin"
 local fileManager     = "nautilus"
 local agents          = "antigravity"
 local appLauncher     = "quickshell ipc call shell toggleAppLauncher || (nohup qs >/dev/null 2>&1 & sleep 0.4 && quickshell ipc call shell toggleAppLauncher)"
-local wallpaperPicker = "bash " .. home .. "/.config/DotFiles/wallpaper/wallpaper-picker.sh"
+local wallpaperPicker = "bash " .. home .. "/.config/PigOS/wallpaper/wallpaper-picker.sh"
 
 
 -------------------
@@ -65,12 +65,12 @@ local wallpaperPicker = "bash " .. home .. "/.config/DotFiles/wallpaper/wallpape
 -- end)
 
 hl.on("hyprland.start", function()
-    hl.exec_cmd("bash " .. home .. "/.config/DotFiles/wallpaper/apply-wallpaper.sh")
-    hl.exec_cmd("qs -p " .. home .. "/.config/quickshell/dotfiles")
+    hl.exec_cmd("bash " .. home .. "/.config/PigOS/wallpaper/apply-wallpaper.sh")
+    hl.exec_cmd("qs -p " .. home .. "/.config/quickshell/pigos")
     hl.exec_cmd("qs")
     hl.exec_cmd(home .. "/.local/bin/clipse -listen")
-    hl.exec_cmd("wl-paste --type text --watch bash -c 'cliphist store && qs -p " .. home .. "/.config/quickshell/dotfiles ipc call cliphistService update'")
-    hl.exec_cmd("wl-paste --type image --watch bash -c 'cliphist store && qs -p " .. home .. "/.config/quickshell/dotfiles ipc call cliphistService update'")
+    hl.exec_cmd("wl-paste --type text --watch bash -c 'cliphist store && qs -p " .. home .. "/.config/quickshell/pigos ipc call cliphistService update'")
+    hl.exec_cmd("wl-paste --type image --watch bash -c 'cliphist store && qs -p " .. home .. "/.config/quickshell/pigos ipc call cliphistService update'")
     hl.exec_cmd("udiskie &")
     hl.exec_cmd("systemctl --user is-active --quiet hypridle || hypridle &")
     hl.exec_cmd("python3 " .. home .. "/.config/hypr/scripts/autostart.py")
@@ -90,8 +90,8 @@ hl.env("QT_QPA_PLATFORMTHEME", "gtk3")
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")
 hl.env("QML_IMPORT_PATH", os.getenv("HOME") .. "/.config/quickshell:" .. os.getenv("HOME") .. "/.config/quickshell/plugins")
 hl.env("QML2_IMPORT_PATH", os.getenv("HOME") .. "/.config/quickshell:" .. os.getenv("HOME") .. "/.config/quickshell/plugins")
--- Dotfiles shell
-hl.env("DOTFILES_VIRTUAL_ENV", os.getenv("HOME") .. "/.local/state/quickshell/.venv")
+-- PigOS shell
+hl.env("PIGOS_VIRTUAL_ENV", os.getenv("HOME") .. "/.local/state/quickshell/.venv")
 hl.env("QS_NO_RELOAD_POPUP", "1")
 hl.env("QT_QUICK_CONTROLS_STYLE", "Basic")
 hl.env("QT_QUICK_FLICKABLE_WHEEL_DECELERATION", "10000")
@@ -126,7 +126,7 @@ local themeColors = {
     secondary = "8ec5fc",
     outline = "412f3b",
 }
-local colorsPath = os.getenv("HOME") .. "/.config/DotFiles/theme/colors-hyprland.lua"
+local colorsPath = os.getenv("HOME") .. "/.config/PigOS/theme/colors-hyprland.lua"
 local chunk = loadfile(colorsPath)
 if chunk then
     local ok, res = pcall(chunk)
@@ -331,15 +331,15 @@ local closeWindowBind = hl.bind(mainMod .. " + Q", hl.dsp.window.close())
 -- hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"))
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + Y", hl.dsp.exec_cmd("ghostty --title=yazi-filemanager -e " .. home .. "/.local/bin/yazi"))
-hl.bind(mainMod .. " + ESCAPE", hl.dsp.exec_cmd("qs -p " .. home .. "/.config/quickshell/dotfiles ipc call session toggle"))
+hl.bind(mainMod .. " + ESCAPE", hl.dsp.exec_cmd("qs -p " .. home .. "/.config/quickshell/pigos ipc call session toggle"))
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("hyprlock"))
 hl.bind(mainMod .. " + V", hl.dsp.exec_cmd("ghostty --title=clipse-clipboard -e " .. home .. "/.local/bin/clipse"))
-hl.bind(mainMod .. " + C", hl.dsp.exec_cmd("qs -p " .. home .. "/.config/quickshell/dotfiles ipc call sidebarRight toggle"))
-hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("qs -p " .. home .. "/.config/quickshell/dotfiles ipc call sidebarRight toggle"))
-hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("qs -p " .. home .. "/.config/quickshell/dotfiles ipc call sidebarRight close"))
+hl.bind(mainMod .. " + C", hl.dsp.exec_cmd("qs -p " .. home .. "/.config/quickshell/pigos ipc call sidebarRight toggle"))
+hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("qs -p " .. home .. "/.config/quickshell/pigos ipc call sidebarRight toggle"))
+hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("qs -p " .. home .. "/.config/quickshell/pigos ipc call sidebarRight close"))
 hl.bind(mainMod .. " + I", hl.dsp.exec_cmd(home .. "/.config/hypr/scripts/caffeine.sh toggle"))
 hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(appLauncher))
-hl.bind("CTRL + ALT + Delete", hl.dsp.exec_cmd("qs -p " .. home .. "/.config/quickshell/dotfiles ipc call session toggle"))
+hl.bind("CTRL + ALT + Delete", hl.dsp.exec_cmd("qs -p " .. home .. "/.config/quickshell/pigos ipc call session toggle"))
 hl.bind(mainMod .. " + W",     hl.dsp.exec_cmd(wallpaperPicker))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))    -- dwindle only
@@ -541,31 +541,31 @@ hl.layer_rule({
     no_anim = true,
 })
 
--- Dotfiles Quickshell layer rules
-hl.layer_rule({ name = "dotfiles-blur-popups",     match = { namespace = "quickshell:.*" }, blur_popups = true })
-hl.layer_rule({ name = "dotfiles-blur",            match = { namespace = "quickshell:.*" }, blur = true })
-hl.layer_rule({ name = "dotfiles-ignore-alpha",    match = { namespace = "quickshell:.*" }, ignore_alpha = 0.79 })
-hl.layer_rule({ name = "dotfiles-background",      match = { namespace = "quickshell:background" }, blur = false })
-hl.layer_rule({ name = "dotfiles-bar",             match = { namespace = "quickshell:bar" }, animation = "slide" })
-hl.layer_rule({ name = "dotfiles-popup",           match = { namespace = "quickshell:popup" }, xray = false })
-hl.layer_rule({ name = "dotfiles-popup-alpha",     match = { namespace = "quickshell:popup" }, ignore_alpha = 1 })
-hl.layer_rule({ name = "dotfiles-media-controls",  match = { namespace = "quickshell:mediaControls" }, ignore_alpha = 1 })
-hl.layer_rule({ name = "dotfiles-sidebar-right",   match = { namespace = "quickshell:sidebarRight" }, animation = "slide right" })
-hl.layer_rule({ name = "dotfiles-sidebar-left",    match = { namespace = "quickshell:sidebarLeft" }, animation = "slide left" })
-hl.layer_rule({ name = "dotfiles-overview",        match = { namespace = "quickshell:overview" }, no_anim = true })
-hl.layer_rule({ name = "dotfiles-session",         match = { namespace = "quickshell:session" }, blur = true })
-hl.layer_rule({ name = "dotfiles-session-anim",    match = { namespace = "quickshell:session" }, no_anim = true })
-hl.layer_rule({ name = "dotfiles-session-alpha",   match = { namespace = "quickshell:session" }, ignore_alpha = 0 })
-hl.layer_rule({ name = "dotfiles-notif-popup",     match = { namespace = "quickshell:notificationPopup" }, animation = "fade" })
-hl.layer_rule({ name = "dotfiles-reload-popup",    match = { namespace = "quickshell:reloadPopup" }, animation = "slide" })
-hl.layer_rule({ name = "dotfiles-osk",             match = { namespace = "quickshell:osk" }, animation = "slide bottom" })
-hl.layer_rule({ name = "dotfiles-polkit",          match = { namespace = "quickshell:polkit" }, no_anim = true })
-hl.layer_rule({ name = "dotfiles-screen-corners",  match = { namespace = "quickshell:screenCorners" }, animation = "popin 120%" })
-hl.layer_rule({ name = "dotfiles-lock-pusher",     match = { namespace = "quickshell:lockWindowPusher" }, no_anim = true })
-hl.layer_rule({ name = "dotfiles-overlay",         match = { namespace = "quickshell:overlay" }, no_anim = true })
-hl.layer_rule({ name = "dotfiles-region-selector", match = { namespace = "quickshell:regionSelector" }, no_anim = true })
-hl.layer_rule({ name = "dotfiles-screenshot",      match = { namespace = "quickshell:screenshot" }, no_anim = true })
-hl.layer_rule({ name = "dotfiles-wallpaper",       match = { namespace = "quickshell:wallpaperSelector" }, animation = "slide top" })
+-- PigOS Quickshell layer rules
+hl.layer_rule({ name = "pigos-blur-popups",     match = { namespace = "quickshell:.*" }, blur_popups = true })
+hl.layer_rule({ name = "pigos-blur",            match = { namespace = "quickshell:.*" }, blur = true })
+hl.layer_rule({ name = "pigos-ignore-alpha",    match = { namespace = "quickshell:.*" }, ignore_alpha = 0.79 })
+hl.layer_rule({ name = "pigos-background",      match = { namespace = "quickshell:background" }, blur = false })
+hl.layer_rule({ name = "pigos-bar",             match = { namespace = "quickshell:bar" }, animation = "slide" })
+hl.layer_rule({ name = "pigos-popup",           match = { namespace = "quickshell:popup" }, xray = false })
+hl.layer_rule({ name = "pigos-popup-alpha",     match = { namespace = "quickshell:popup" }, ignore_alpha = 1 })
+hl.layer_rule({ name = "pigos-media-controls",  match = { namespace = "quickshell:mediaControls" }, ignore_alpha = 1 })
+hl.layer_rule({ name = "pigos-sidebar-right",   match = { namespace = "quickshell:sidebarRight" }, animation = "slide right" })
+hl.layer_rule({ name = "pigos-sidebar-left",    match = { namespace = "quickshell:sidebarLeft" }, animation = "slide left" })
+hl.layer_rule({ name = "pigos-overview",        match = { namespace = "quickshell:overview" }, no_anim = true })
+hl.layer_rule({ name = "pigos-session",         match = { namespace = "quickshell:session" }, blur = true })
+hl.layer_rule({ name = "pigos-session-anim",    match = { namespace = "quickshell:session" }, no_anim = true })
+hl.layer_rule({ name = "pigos-session-alpha",   match = { namespace = "quickshell:session" }, ignore_alpha = 0 })
+hl.layer_rule({ name = "pigos-notif-popup",     match = { namespace = "quickshell:notificationPopup" }, animation = "fade" })
+hl.layer_rule({ name = "pigos-reload-popup",    match = { namespace = "quickshell:reloadPopup" }, animation = "slide" })
+hl.layer_rule({ name = "pigos-osk",             match = { namespace = "quickshell:osk" }, animation = "slide bottom" })
+hl.layer_rule({ name = "pigos-polkit",          match = { namespace = "quickshell:polkit" }, no_anim = true })
+hl.layer_rule({ name = "pigos-screen-corners",  match = { namespace = "quickshell:screenCorners" }, animation = "popin 120%" })
+hl.layer_rule({ name = "pigos-lock-pusher",     match = { namespace = "quickshell:lockWindowPusher" }, no_anim = true })
+hl.layer_rule({ name = "pigos-overlay",         match = { namespace = "quickshell:overlay" }, no_anim = true })
+hl.layer_rule({ name = "pigos-region-selector", match = { namespace = "quickshell:regionSelector" }, no_anim = true })
+hl.layer_rule({ name = "pigos-screenshot",      match = { namespace = "quickshell:screenshot" }, no_anim = true })
+hl.layer_rule({ name = "pigos-wallpaper",       match = { namespace = "quickshell:wallpaperSelector" }, animation = "slide top" })
 
 -- Rofi App Launcher Layer Rule
 hl.layer_rule({

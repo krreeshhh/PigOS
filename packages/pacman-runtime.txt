@@ -88,7 +88,7 @@ appmenu-gtk-module
 webkit2gtk-4.1
 lsd
 
-# Dotfiles shell (forked from upstream dots-hyprland)
+# PigOS shell (forked from upstream dots-hyprland)
 kirigami
 qt6-positioning
 syntax-highlighting
