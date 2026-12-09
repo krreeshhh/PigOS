@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# rtw89-watchdog - Auto-recover RTL8852BE if firmware locks up
+# ==============================================================================
+set -euo pipefail
+
+COOLDOWN=60
+MAX_FAILS=2
+last_reset=0
+fail_count=0
+
+journalctl -k -f -n 0 --no-pager | while IFS= read -r line; do
+    case "$line" in
+        *"rtw89_8852be"*"renamed from wlan"*|*"rtw89_8852be"*"Firmware version"*)
+            fail_count=0
+            ;;
+        *"Unable to change power state from D3cold to D0, device inaccessible"*|*"not ready 65535ms after FLR"*)
+            fail_count=$((fail_count + 1))
+            ;;
+        *"FW does not process h2c registers"*|*"xtal si not ready"*|*"rtw89_hw_scan_offload failed ret -110"*|*"No busy txwd pages available"*|*"Update probe request failed"*)
+            now=$(date +%s)
+            if [ "$fail_count" -ge "$MAX_FAILS" ]; then
+                continue
+            fi
+            if [ $((now - last_reset)) -ge "$COOLDOWN" ]; then
+                logger -t rtw89-watchdog "Detected rtw89 firmware lockup; running reset-wifi..."
+                /usr/local/bin/power-profile-manager reset-wifi || true
+                systemctl restart iwd.service NetworkManager.service || true
+                last_reset=$(date +%s)
+                if ! ip -o link show | grep -qE "wlan|wlp"; then
+                    fail_count=$((fail_count + 1))
+                    if [ "$fail_count" -ge "$MAX_FAILS" ]; then
+                        logger -t rtw89-watchdog "RTL8852BE PCIe device inaccessible after $fail_count attempts; halting auto-reset until cold reboot."
+                    fi
+                else
+                    fail_count=0
+                fi
+            fi
+            ;;
+    esac
+done

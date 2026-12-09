@@ -7,7 +7,15 @@ sddm.service
 
 # Network & Connectivity
 NetworkManager.service
+iwd.service
 bluetooth.service
+rtw89-watchdog.service
 
 # Time Synchronization
 ntpd.service
+
+# Power & GPU Sleep Management
+power-profile.service
+nvidia-suspend.service
+nvidia-hibernate.service
+nvidia-resume.service

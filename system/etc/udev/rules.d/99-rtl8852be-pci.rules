@@ -5,4 +5,5 @@
 # platforms. Link ASPM and CLKREQ are safely managed at driver probe via rtw89.conf
 # to avoid live PCIe link retraining collisions and BadTLP bus lockups.
 
-ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x10ec", ATTR{device}=="0xb852", ATTR{d3cold_allowed}="0", ATTR{power/control}="on"
+ACTION=="add|bind", SUBSYSTEM=="pci", ATTR{vendor}=="0x10ec", ATTR{device}=="0xb852", ATTR{d3cold_allowed}="0", ATTR{power/control}="on"
+ACTION=="add|bind", SUBSYSTEM=="pci", KERNEL=="0000:00:02.2", ATTR{power/control}="on"

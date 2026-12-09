@@ -28,7 +28,7 @@
     horizontal_padding = 14
     text_icon_padding = 12
     frame_width = 2
-    frame_color = "#e183c2"
+    frame_color = "#f3a171"
     gap_size = 8
     separator_color = frame
     sort = yes
@@ -38,7 +38,7 @@
     font = JetBrainsMono Nerd Font 9.5
     line_height = 3
     markup = full
-    format = "<b><span size='10000' color='#e183c2'>%s</span></b>\n<span size='8800' color='#e183c2'>%b</span>"
+    format = "<b><span size='10000' color='#f3a171'>%s</span></b>\n<span size='8800' color='#f3a171'>%b</span>"
     alignment = left
     vertical_alignment = center
     show_age_threshold = 60
@@ -73,42 +73,42 @@
     mouse_right_click = close_all
 
 [urgency_low]
-    background = "#1f181d"
+    background = "#1f1b18"
     foreground = "#aaaaaa"
-    frame_color = "#e183c2"
-    highlight = "#e183c2"
-    format = "<b><span size='9500' color='#e183c2'>%s</span></b>\n<span size='8800' color='#e183c2'>%b</span>"
+    frame_color = "#f3a171"
+    highlight = "#f3a171"
+    format = "<b><span size='9500' color='#f3a171'>%s</span></b>\n<span size='8800' color='#f3a171'>%b</span>"
     timeout = 5
     default_icon = dialog-information
 
 [urgency_normal]
-    background = "#1f181d"
+    background = "#1f1b18"
     foreground = "#ffffff"
-    frame_color = "#e183c2"
-    highlight = "#e183c2"
-    format = "<b><span size='10000' color='#e183c2'>%s</span></b>\n<span size='8800' color='#e183c2'>%b</span>"
+    frame_color = "#f3a171"
+    highlight = "#f3a171"
+    format = "<b><span size='10000' color='#f3a171'>%s</span></b>\n<span size='8800' color='#f3a171'>%b</span>"
     timeout = 7
     default_icon = dialog-information
 
 [urgency_critical]
-    background = "#1f181d"
+    background = "#1f1b18"
     foreground = "#ffffff"
-    frame_color = "#e183c2"
-    highlight = "#e183c2"
-    format = "<b><span size='10000' color='#e183c2'>%s</span></b>\n<span size='8800' color='#e183c2'>%b</span>"
+    frame_color = "#f3a171"
+    highlight = "#f3a171"
+    format = "<b><span size='10000' color='#f3a171'>%s</span></b>\n<span size='8800' color='#f3a171'>%b</span>"
     timeout = 0
     default_icon = dialog-warning
 
 ### Custom App Rules ###
 [screenshot]
     summary = "*Screenshot*"
-    frame_color = "#e183c2"
+    frame_color = "#f3a171"
     min_icon_size = 44
     max_icon_size = 54
     timeout = 5
 
 [spotify]
     appname = "Spotify*"
-    frame_color = "#e183c2"
-    highlight = "#e183c2"
-    format = "<b><span size='10000' color='#e183c2'>%s</span></b>\n<span size='8800' color='#e183c2'>%b</span>"
+    frame_color = "#f3a171"
+    highlight = "#f3a171"
+    format = "<b><span size='10000' color='#f3a171'>%s</span></b>\n<span size='8800' color='#f3a171'>%b</span>"

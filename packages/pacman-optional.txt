@@ -23,3 +23,7 @@ loupe
 obs-studio
 opencode
 bind
+libreoffice-fresh
+
+# Hardware Video Acceleration
+libva-nvidia-driver

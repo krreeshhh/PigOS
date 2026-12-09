@@ -1,7 +1,7 @@
 -- Generated Colors for Hyprland Lua
 return {
-    primary = "#e183c2",
-    background = "#130f12",
-    surface = "#1f181d",
+    primary = "#f3a171",
+    background = "#13110f",
+    surface = "#1f1b18",
     error = "#FF6B6B",
 }

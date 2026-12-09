@@ -1,0 +1,12 @@
+[Unit]
+Description=Realtek RTL8852BE Firmware Lockup Auto-Recovery Watchdog
+After=NetworkManager.service iwd.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/rtw89-watchdog
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

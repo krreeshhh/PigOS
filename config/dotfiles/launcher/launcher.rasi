@@ -7,16 +7,16 @@ configuration {
 }
 
 * {
-    bg:           #130f12;
-    bg-card:      #1f181d;
-    bg-hover:     #2c2028;
-    bg-selected:  #401b34;
+    bg:           #13110f;
+    bg-card:      #1f1b18;
+    bg-hover:     #2c2420;
+    bg-selected:  #41281a;
     fg:           #FFFFFF;
     fg-alt:       #A5A5AA;
-    accent:       #e183c2;
-    border-subtle: #412f3b;
-    border-item:   #412f3b44;
-    accent-border: #e183c277;
+    accent:       #f3a171;
+    border-subtle: #41352f;
+    border-item:   #41352f44;
+    accent-border: #f3a17177;
 
     font: "JetBrainsMono Nerd Font 13";
     background-color: transparent;

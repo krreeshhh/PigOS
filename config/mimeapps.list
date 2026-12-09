@@ -1,10 +1,10 @@
 [Default Applications]
-text/html=helium.desktop
+text/html=brave-origin.desktop
 application/xhtml+xml=helium.desktop
-x-scheme-handler/http=helium.desktop
-x-scheme-handler/https=helium.desktop
-x-scheme-handler/about=helium.desktop
-x-scheme-handler/unknown=helium.desktop
+x-scheme-handler/http=brave-origin.desktop
+x-scheme-handler/https=brave-origin.desktop
+x-scheme-handler/about=brave-origin.desktop
+x-scheme-handler/unknown=brave-origin.desktop
 video/mp4=io.github.diegopvlk.Cine.desktop
 video/x-matroska=io.github.diegopvlk.Cine.desktop
 video/webm=io.github.diegopvlk.Cine.desktop
@@ -67,6 +67,8 @@ inode/directory=org.gnome.Nautilus.desktop
 x-scheme-handler/trash=org.gnome.Nautilus.desktop
 x-scheme-handler/file=org.gnome.Nautilus.desktop
 x-scheme-handler/itms=sidra.desktop
+x-scheme-handler/tern=so.stencil.tern.url.desktop
+x-scheme-handler/antigravity=antigravity.desktop
 
 [Added Associations]
 text/markdown=nvim.desktop;obsidian.desktop;
@@ -77,3 +79,4 @@ text/html=helium.desktop;
 inode/directory=org.gnome.Nautilus.desktop;
 x-scheme-handler/trash=org.gnome.Nautilus.desktop;
 x-scheme-handler/file=org.gnome.Nautilus.desktop;
+x-scheme-handler/antigravity=antigravity.desktop;

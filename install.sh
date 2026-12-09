@@ -554,7 +554,7 @@ install_and_configure_drivers() {
         "linux-firmware-realtek"
         "wireless-regdb"
         "iw"
-        "wpa_supplicant"
+        "iwd"
         "bluez"
         "bluez-utils"
         "bluez-hid2hci"
@@ -706,15 +706,43 @@ install_and_configure_drivers() {
     else
         echo -e "[connection]\nwifi.powersave = 2" | sudo tee /etc/NetworkManager/conf.d/default-wifi-powersave-off.conf >/dev/null
     fi
+    if [ -f "$DOTFILES_DIR/system/etc/NetworkManager/conf.d/wifi-backend.conf" ]; then
+        sudo cp "$DOTFILES_DIR/system/etc/NetworkManager/conf.d/wifi-backend.conf" /etc/NetworkManager/conf.d/wifi-backend.conf
+        if [ -f "$DOTFILES_DIR/system/etc/iwd/main.conf" ]; then
+            sudo mkdir -p /etc/iwd
+            sudo cp "$DOTFILES_DIR/system/etc/iwd/main.conf" /etc/iwd/main.conf
+        fi
+        sudo systemctl disable --now wpa_supplicant.service 2>/dev/null || true
+        sudo systemctl mask wpa_supplicant.service 2>/dev/null || true
+        sudo systemctl enable --now iwd.service 2>/dev/null || true
+    fi
+    if [ -f "$DOTFILES_DIR/system/etc/conf.d/wireless-regdom" ]; then
+        sudo mkdir -p /etc/conf.d
+        sudo cp "$DOTFILES_DIR/system/etc/conf.d/wireless-regdom" /etc/conf.d/wireless-regdom
+    fi
     command -v nmcli >/dev/null 2>&1 && sudo nmcli general reload 2>/dev/null || true
 
     # Realtek Wi-Fi ASPM & Sleep Stability Options
     if [ "$HAS_REALTEK_WIFI" = "true" ]; then
         log_substep "Applying Realtek Wi-Fi ASPM and power saving stability parameters..."
-        sudo mkdir -p /etc/modprobe.d /etc/udev/rules.d
+        sudo mkdir -p /etc/modprobe.d /etc/udev/rules.d /usr/lib/systemd/system-sleep
         [ -f "$DOTFILES_DIR/system/etc/modprobe.d/rtw89.conf" ] && sudo cp "$DOTFILES_DIR/system/etc/modprobe.d/rtw89.conf" /etc/modprobe.d/rtw89.conf
         [ -f "$DOTFILES_DIR/system/etc/modprobe.d/rtw88.conf" ] && sudo cp "$DOTFILES_DIR/system/etc/modprobe.d/rtw88.conf" /etc/modprobe.d/rtw88.conf
         [ -f "$DOTFILES_DIR/system/etc/udev/rules.d/99-rtl8852be-pci.rules" ] && sudo cp "$DOTFILES_DIR/system/etc/udev/rules.d/99-rtl8852be-pci.rules" /etc/udev/rules.d/99-rtl8852be-pci.rules
+        if [ -f "$DOTFILES_DIR/system/usr/lib/systemd/system-sleep/rtw89-wifi-fix.sh" ]; then
+            sudo cp "$DOTFILES_DIR/system/usr/lib/systemd/system-sleep/rtw89-wifi-fix.sh" /usr/lib/systemd/system-sleep/rtw89-wifi-fix.sh
+            sudo chmod +x /usr/lib/systemd/system-sleep/rtw89-wifi-fix.sh
+        fi
+        if [ -f "$DOTFILES_DIR/system/etc/NetworkManager/dispatcher.d/pre-down.d/10-rtw89-tx-drain.sh" ]; then
+            sudo mkdir -p /etc/NetworkManager/dispatcher.d/pre-down.d
+            sudo install -o root -g root -m 0755 "$DOTFILES_DIR/system/etc/NetworkManager/dispatcher.d/pre-down.d/10-rtw89-tx-drain.sh" /etc/NetworkManager/dispatcher.d/pre-down.d/10-rtw89-tx-drain.sh
+        fi
+        if [ -f "$DOTFILES_DIR/bin/rtw89-watchdog" ] && [ -f "$DOTFILES_DIR/system/etc/systemd/system/rtw89-watchdog.service" ]; then
+            sudo install -m 0755 "$DOTFILES_DIR/bin/rtw89-watchdog" /usr/local/bin/rtw89-watchdog
+            sudo cp "$DOTFILES_DIR/system/etc/systemd/system/rtw89-watchdog.service" /etc/systemd/system/rtw89-watchdog.service
+            sudo systemctl daemon-reload
+            sudo systemctl enable --now rtw89-watchdog.service 2>/dev/null || true
+        fi
         sudo udevadm control --reload-rules 2>/dev/null || true
         sudo udevadm trigger --subsystem-match=pci 2>/dev/null || true
     fi

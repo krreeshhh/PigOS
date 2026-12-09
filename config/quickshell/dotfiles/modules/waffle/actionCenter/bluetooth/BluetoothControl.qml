@@ -17,7 +17,10 @@ Item {
     id: root
 
     Component.onCompleted: {
-        if (Bluetooth.defaultAdapter.enabled) Bluetooth.defaultAdapter.discovering = true;
+        if (Bluetooth.defaultAdapter?.enabled) {
+            Bluetooth.defaultAdapter.pairable = true;
+            Bluetooth.defaultAdapter.discovering = true;
+        }
     }
     Component.onDestruction: {
         Bluetooth.defaultAdapter.discovering = false;
@@ -55,6 +58,7 @@ Item {
                                 if (Bluetooth.defaultAdapter) {
                                     Bluetooth.defaultAdapter.enabled = checked;
                                     if (checked) {
+                                        Bluetooth.defaultAdapter.pairable = true;
                                         Bluetooth.defaultAdapter.discovering = true;
                                     } else {
                                         Bluetooth.defaultAdapter.discovering = false;

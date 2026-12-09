@@ -351,96 +351,232 @@ def prompt_quickshell(title="Create Web App", prompt="", placeholder="", default
     return prompt_rofi(prompt or title, placeholder=default_value or placeholder)
 
 
+def launch_gtk_manager():
+    """
+    Native GTK4 + Libadwaita Web App Manager window for creating and removing PWAs.
+    """
+    import threading
+    import gi
+    gi.require_version("Gtk", "4.0")
+    gi.require_version("Adw", "1")
+    from gi.repository import Gtk, Adw, GLib, Gio
+
+    categories = [
+        "Auto-detect",
+        "Utilities",
+        "Development",
+        "Graphics & Media",
+        "Office & Docs",
+        "Music & Audio",
+        "Messaging",
+        "Browser",
+        "Games",
+        "System & Settings",
+    ]
+
+    class WebAppWindow(Adw.ApplicationWindow):
+        def __init__(self, app):
+            super().__init__(application=app, title="Web App Manager")
+            self.set_default_size(520, 620)
+
+            self.toast_overlay = Adw.ToastOverlay()
+            self.set_content(self.toast_overlay)
+
+            toolbar_view = Adw.ToolbarView()
+            self.toast_overlay.set_child(toolbar_view)
+
+            header = Adw.HeaderBar()
+            toolbar_view.add_top_bar(header)
+
+            scroll = Gtk.ScrolledWindow()
+            scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            toolbar_view.set_content(scroll)
+
+            clamp = Adw.Clamp()
+            clamp.set_maximum_size(520)
+            clamp.set_margin_top(16)
+            clamp.set_margin_bottom(24)
+            clamp.set_margin_start(16)
+            clamp.set_margin_end(16)
+            scroll.set_child(clamp)
+
+            main_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20)
+            clamp.set_child(main_box)
+
+            # --- Create New Web App ---
+            create_group = Adw.PreferencesGroup(
+                title="Create New Web App",
+                description="Turn any website into a standalone desktop app."
+            )
+            main_box.append(create_group)
+
+            self.name_row = Adw.EntryRow(title="App Name")
+            create_group.add(self.name_row)
+
+            self.url_row = Adw.EntryRow(title="Website URL")
+            self.url_row.set_text("https://")
+            create_group.add(self.url_row)
+
+            cat_model = Gtk.StringList.new(categories)
+            self.cat_row = Adw.ComboRow(title="Category", model=cat_model)
+            self.cat_row.set_selected(0)
+            create_group.add(self.cat_row)
+
+            btn_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+            btn_box.set_halign(Gtk.Align.END)
+            btn_box.set_margin_top(4)
+
+            self.spinner = Gtk.Spinner()
+            btn_box.append(self.spinner)
+
+            self.create_btn = Gtk.Button(label="Create Web App")
+            self.create_btn.add_css_class("suggested-action")
+            self.create_btn.add_css_class("pill")
+            self.create_btn.connect("clicked", self.on_create_clicked)
+            btn_box.append(self.create_btn)
+            main_box.append(btn_box)
+
+            self.url_row.connect("entry-activated", lambda *_: self.on_create_clicked(None))
+            self.name_row.connect("entry-activated", lambda *_: self.url_row.grab_focus())
+
+            # --- Installed Web Apps ---
+            self.list_group = Adw.PreferencesGroup(
+                title="Installed Web Apps",
+                description="Manage existing standalone web applications."
+            )
+            main_box.append(self.list_group)
+            self.app_rows = []
+            self.refresh_list()
+
+        def show_toast(self, msg):
+            self.toast_overlay.add_toast(Adw.Toast.new(msg))
+
+        def refresh_list(self):
+            for r in self.app_rows:
+                self.list_group.remove(r)
+            self.app_rows.clear()
+
+            webapps = list_webapps()
+            if not webapps:
+                empty_row = Adw.ActionRow(
+                    title="No Web Apps Installed",
+                    subtitle="Create one above to add it to your launcher."
+                )
+                self.list_group.add(empty_row)
+                self.app_rows.append(empty_row)
+                return
+
+            for wa in webapps:
+                row = Adw.ActionRow(
+                    title=GLib.markup_escape_text(wa["name"]),
+                    subtitle=GLib.markup_escape_text(f"{wa['url']}  •  {wa['category'] or 'Web'}")
+                )
+                if wa["icon"] and os.path.exists(wa["icon"]):
+                    img = Gtk.Image.new_from_file(wa["icon"])
+                else:
+                    img = Gtk.Image.new_from_icon_name("applications-internet")
+                img.set_pixel_size(32)
+                row.add_prefix(img)
+
+                del_btn = Gtk.Button(icon_name="user-trash-symbolic")
+                del_btn.add_css_class("flat")
+                del_btn.add_css_class("destructive-action")
+                del_btn.set_valign(Gtk.Align.CENTER)
+                del_btn.set_tooltip_text(f"Remove {wa['name']}")
+                del_btn.connect("clicked", self.on_delete_clicked, wa)
+                row.add_suffix(del_btn)
+
+                self.list_group.add(row)
+                self.app_rows.append(row)
+
+        def on_delete_clicked(self, _btn, wa):
+            if remove_webapp_file(wa["file"]):
+                self.show_toast(f"Removed {wa['name']}")
+                self.refresh_list()
+            else:
+                self.show_toast(f"Failed to remove {wa['name']}")
+
+        def on_create_clicked(self, _btn):
+            name = self.name_row.get_text().strip()
+            url = self.url_row.get_text().strip()
+            if not name:
+                self.show_toast("Please enter an app name.")
+                self.name_row.grab_focus()
+                return
+            if not url or url in ("http://", "https://"):
+                self.show_toast("Please enter a valid URL.")
+                self.url_row.grab_focus()
+                return
+
+            idx = self.cat_row.get_selected()
+            cat_val = categories[idx] if idx < len(categories) else "Auto-detect"
+            cat = None if cat_val == "Auto-detect" else cat_val
+
+            self.create_btn.set_sensitive(False)
+            self.spinner.start()
+
+            def worker():
+                try:
+                    create_webapp(name, url, category=cat)
+                    GLib.idle_add(on_done, True, "")
+                except Exception as exc:
+                    GLib.idle_add(on_done, False, str(exc))
+
+            def on_done(ok, err):
+                self.spinner.stop()
+                self.create_btn.set_sensitive(True)
+                if ok:
+                    self.name_row.set_text("")
+                    self.url_row.set_text("https://")
+                    self.cat_row.set_selected(0)
+                    self.show_toast(f"Created {name}")
+                    self.refresh_list()
+                else:
+                    self.show_toast(f"Error: {err}")
+                return False
+
+            threading.Thread(target=worker, daemon=True).start()
+
+    app = Adw.Application(application_id="dev.dotfiles.WebAppManager", flags=Gio.ApplicationFlags.FLAGS_NONE)
+    app.connect("activate", lambda a: WebAppWindow(a).present())
+    app.run([])
+
+
+def launch_quickshell_popup():
+    """
+    Opens the native Quickshell WebAppManagerPopup if qs is running.
+    Returns True if IPC succeeded, False otherwise.
+    """
+    try:
+        res = subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "qs"], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        if res.returncode == 0:
+            ipc = subprocess.run(
+                ["qs", "-p", os.path.expanduser("~/.config/quickshell/dotfiles"), "ipc", "call", "webappManager", "open"],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                timeout=3
+            )
+            if ipc.returncode == 0:
+                return True
+    except Exception:
+        pass
+    return False
+
+
 def interactive_add_webapp():
     """
-    Step 1: Get App Name
-    Step 2: Get URL
-    Automatically infers category, fetches high-res favicon, and generates the app!
+    Opens the native Quickshell Web App Manager popup (or GTK4 fallback).
     """
-    # Step 1: App Name
-    name = prompt_quickshell(
-        title="Create Web App (PWA)",
-        prompt="Enter a name for the web application:",
-        placeholder="e.g. Notion, Linear, ChatGPT...",
-        icon="󰖟"
-    )
-    if not name:
-        return None
+    if not launch_quickshell_popup():
+        launch_gtk_manager()
 
-    # Step 2: URL
-    url = prompt_quickshell(
-        title=f"URL for {name}",
-        prompt=f"Enter website URL for '{name}':",
-        placeholder="https://",
-        default_value="https://",
-        icon="󰖟"
-    )
-    if not url or url == "https://":
-        return None
-
-    # Automatically categorize and create web app
-    desktop_file = create_webapp(name, url, category=None)
-    return desktop_file
 
 def interactive_remove_webapp():
     """
-    Shows list of existing web applications and removes the selected one.
+    Opens the native Quickshell Web App Manager popup (or GTK4 fallback).
     """
-    is_qs_running = False
-    try:
-        res = subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "quickshell"], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        is_qs_running = res.returncode == 0
-    except Exception:
-        pass
-
-    if is_qs_running:
-        subprocess.Popen([
-            "quickshell", "ipc", "-p", os.path.expanduser("~/.config/quickshell"),
-            "call", "shell", "removeWebApps"
-        ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        return True
-
-    webapps = list_webapps()
-    if not webapps:
-        # Show brief notice
-        cmd = [
-            "rofi",
-            "-dmenu",
-            "-i",
-            "-p", "Notice",
-            "-theme", RASI_THEME
-        ]
-        p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        p.communicate(input="No installed Web Apps found\0icon\x1fdialog-information-symbolic\n")
-        return None
-        
-    lines = [".. Cancel\0icon\x1fgo-previous-symbolic"]
-    app_map = {}
-    for app in webapps:
-        label = f"{app['name']} ({app['category'] or 'Web'})"
-        lines.append(f"{label}\0icon\x1f{app['icon']}")
-        app_map[label] = app
-        
-    rofi_input = "\n".join(lines) + "\n"
-    cmd = [
-        "rofi",
-        "-dmenu",
-        "-i",
-        "-show-icons",
-        "-p", "Remove Web App..",
-        "-theme", RASI_THEME
-    ]
-    p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    out, _ = p.communicate(input=rofi_input)
-    
-    if not out or not out.strip() or out.strip() == ".. Cancel":
-        return None
-        
-    selected = out.strip()
-    if selected in app_map:
-        remove_webapp_file(app_map[selected]["file"])
-        return selected
-    return None
+    if not launch_quickshell_popup():
+        launch_gtk_manager()
 
 if __name__ == "__main__":
     if len(sys.argv) > 1:

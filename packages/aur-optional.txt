@@ -8,6 +8,10 @@ localsend-bin
 ab-download-manager-bin
 ventoy-bin
 sidra-bin
+zoom
+cloudflared-bin
+html2markdown
+python-clickgen
 
 # Media & Creative
 cine
@@ -18,3 +22,5 @@ upscayl-bin
 antigravity-cli
 visual-studio-code-bin
 spotify
+firebase-tools
+vercel
