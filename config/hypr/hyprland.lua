@@ -339,6 +339,7 @@ hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("qs -p " .. home .. "/.config/quicksh
 hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("qs -p " .. home .. "/.config/quickshell/pigos ipc call sidebarRight close"))
 hl.bind(mainMod .. " + I", hl.dsp.exec_cmd(home .. "/.config/hypr/scripts/caffeine.sh toggle"))
 hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(appLauncher))
+hl.bind(mainMod .. " + TAB", hl.dsp.exec_cmd("qs -p " .. home .. "/.config/quickshell/pigos ipc call overlay toggle"))
 hl.bind("CTRL + ALT + Delete", hl.dsp.exec_cmd("qs -p " .. home .. "/.config/quickshell/pigos ipc call session toggle"))
 hl.bind(mainMod .. " + W",     hl.dsp.exec_cmd(wallpaperPicker))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())

@@ -272,8 +272,8 @@ Item {
                 toggled: false
                 buttonIcon: "settings"
                 onClicked: {
-                    GlobalStates.sidebarRightOpen = false;
                     Quickshell.execDetached(["qs", "-p", root.settingsQmlPath]);
+                    GlobalStates.sidebarRightOpen = false;
                 }
                 StyledToolTip {
                     text: Translation.tr("Settings")
