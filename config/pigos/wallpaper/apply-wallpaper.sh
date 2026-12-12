@@ -137,7 +137,20 @@ if command -v matugen >/dev/null 2>&1 && [ -f "$HOME/.config/matugen/config.toml
             PIGOS_MODE="light"
         fi
     fi
-    matugen image "$TARGET_WALLPAPER" --source-color-index 0 --mode "$PIGOS_MODE" --type scheme-tonal-spot >/dev/null 2>&1 || true
+    PIGOS_SCHEME="scheme-tonal-spot"
+    PIGOS_SEED=""
+    SCHEME_PY="$HOME/.config/quickshell/pigos/scripts/colors/scheme_for_image.py"
+    VENV_PY="$HOME/.local/state/quickshell/.venv/bin/python"
+    if [ -f "$SCHEME_PY" ] && [ -x "$VENV_PY" ]; then
+        PIGOS_SCHEME=$("$VENV_PY" "$SCHEME_PY" "$TARGET_WALLPAPER" 2>/dev/null | tr -d '\n' || echo "scheme-tonal-spot")
+        [ -z "$PIGOS_SCHEME" ] && PIGOS_SCHEME="scheme-tonal-spot"
+        PIGOS_SEED=$("$VENV_PY" "$SCHEME_PY" --seed-color "$TARGET_WALLPAPER" 2>/dev/null | tr -d '\n' || true)
+    fi
+    if [[ "$PIGOS_SEED" =~ ^#[A-Fa-f0-9]{6}$ ]]; then
+        matugen color hex "$PIGOS_SEED" --mode "$PIGOS_MODE" --type "$PIGOS_SCHEME" >/dev/null 2>&1 || true
+    else
+        matugen image "$TARGET_WALLPAPER" --source-color-index 0 --mode "$PIGOS_MODE" --type "$PIGOS_SCHEME" >/dev/null 2>&1 || true
+    fi
 fi
 
 # Always update PigOS Quickshell wallpaperPath & thumbnailPath in config.json

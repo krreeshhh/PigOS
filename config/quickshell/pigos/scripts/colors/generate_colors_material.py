@@ -82,7 +82,7 @@ if args.path is not None:
     hct = Hct.from_int(argb)
     if(args.smart):
         if(hct.chroma < 20):
-            args.scheme = 'neutral'
+            args.scheme = 'scheme-neutral'
 elif args.color is not None:
     argb = hex_to_argb(args.color)
     hct = Hct.from_int(argb)

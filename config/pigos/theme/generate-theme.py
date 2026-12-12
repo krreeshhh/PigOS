@@ -104,13 +104,21 @@ def extract_palette(image_path):
             
             # Primary Material You accent (Tone 75-80 for dark mode)
             _, (pr, pg, pb), (ph, pl, ps) = scored_colors[0]
-            target_l = max(0.70, min(0.82, pl if pl > 0.5 else pl + 0.35))
-            target_s = max(0.45, min(0.85, ps))
+            if ps < 0.12:
+                # Monochrome / achromatic wallpaper: keep silver/white neutral
+                target_l = 0.88
+                target_s = 0.0
+            else:
+                target_l = max(0.70, min(0.82, pl if pl > 0.5 else pl + 0.35))
+                target_s = max(0.45, min(0.85, ps))
             pr, pg, pb = hsl_to_rgb(ph, target_l, target_s)
             primary_hex = rgb_to_hex(pr, pg, pb)
             
             # Secondary accent
-            if len(scored_colors) > 1:
+            if ps < 0.12:
+                sr, sg, sb = hsl_to_rgb(ph, 0.72, 0.0)
+                secondary_hex = rgb_to_hex(sr, sg, sb)
+            elif len(scored_colors) > 1:
                 _, _, (sh, sl, ss) = scored_colors[1]
                 sr, sg, sb = hsl_to_rgb(sh, 0.75, max(0.35, ss))
                 secondary_hex = rgb_to_hex(sr, sg, sb)

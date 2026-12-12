@@ -251,8 +251,19 @@ switch() {
                 exit 1
             fi
         else
-            matugen_args+=(image "$imgpath")
-            generate_colors_material_args=(--path "$imgpath")
+            smart_seed=""
+            if [[ -n "${PIGOS_VIRTUAL_ENV:-}" ]]; then
+                source "$(eval echo $PIGOS_VIRTUAL_ENV)/bin/activate"
+                smart_seed=$("$SCRIPT_DIR"/scheme_for_image.py --seed-color "$imgpath" 2>/dev/null | tr -d '\n' || true)
+                deactivate
+            fi
+            if [[ "$smart_seed" =~ ^#[A-Fa-f0-9]{6}$ ]]; then
+                matugen_args+=(color hex "$smart_seed")
+                generate_colors_material_args=(--color "$smart_seed")
+            else
+                matugen_args+=(image "$imgpath")
+                generate_colors_material_args=(--path "$imgpath")
+            fi
             # Update wallpaper path in config
             set_wallpaper_path "$imgpath"
             remove_restore
