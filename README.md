@@ -34,8 +34,8 @@ A reproducible, fully-integrated Wayland desktop environment built on Arch Linux
   | Quickshell App Launcher | Session Menu & Power Controls |
   | :---: | :---: |
   | <img width="1920" height="1080" alt="Quickshell Application Launcher" src="assets/screenshots/launcher.png" /> | <img width="1920" height="1080" alt="Session Menu & Power Controls" src="assets/screenshots/session.png" /> |
-  | Floating Utilities (Yazi & Clipse) | Quickshell WebApp Manager |
-  | <img width="1920" height="1080" alt="Floating Utilities (Yazi & Clipse)" src="assets/screenshots/floating_utilities.png" /> | <img width="1920" height="1080" alt="Quickshell WebApp Manager" src="assets/screenshots/webapp_manager.png" /> |
+  | Floating Windows (Files & Browser) | Quickshell WebApp Manager |
+  | <img width="1920" height="1080" alt="Floating Windows (Files & Browser)" src="assets/screenshots/floating_utilities.png" /> | <img width="1920" height="1080" alt="Quickshell WebApp Manager" src="assets/screenshots/webapp_manager.png" /> |
 
 </details>
 
