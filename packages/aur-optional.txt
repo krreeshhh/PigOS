@@ -20,7 +20,6 @@ upscayl-bin
 
 # Development & AI Platforms
 antigravity-cli
-visual-studio-code-bin
 spotify
 firebase-tools
 vercel

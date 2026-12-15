@@ -1,0 +1,303 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Google Sans Flex";
+  src: url("/fonts/google-sans-flex.woff2") format("woff2");
+  font-weight: 1 1000;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --pig-bg: #130f12;
+  --pig-surface: #1f181d;
+  --pig-surface-variant: #2c2028;
+  --pig-primary: #e183c2;
+  --pig-primary-container: #401b34;
+  --pig-secondary: #d8a5ca;
+  --pig-muted: #a5a5aa;
+  --pig-outline: #412f3b;
+  --pig-error: #ff6b6b;
+
+  --layer-0: rgba(19, 15, 18, 0.6);
+  --layer-1: rgba(31, 24, 29, 0.55);
+  --layer-1-hover: rgba(31, 24, 29, 0.75);
+  --layer-2: rgba(44, 32, 40, 0.5);
+  --layer-2-hover: rgba(44, 32, 40, 0.68);
+  --layer-border: rgba(65, 47, 59, 0.45);
+  --layer-border-soft: rgba(255, 255, 255, 0.06);
+  --secondary-container: rgba(216, 165, 202, 0.26);
+  --on-secondary-container: #f1bade;
+
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: "Google Sans Flex", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SFMono-Regular", monospace;
+
+  --color-pig-bg: var(--pig-bg);
+  --color-pig-surface: var(--pig-surface);
+  --color-pig-surface-variant: var(--pig-surface-variant);
+  --color-pig-primary: var(--pig-primary);
+  --color-pig-primary-container: var(--pig-primary-container);
+  --color-pig-secondary: var(--pig-secondary);
+  --color-pig-muted: var(--pig-muted);
+  --color-pig-outline: var(--pig-outline);
+  --color-pig-error: var(--pig-error);
+}
+
+* {
+  border-color: var(--layer-border-soft);
+}
+
+html {
+  background: var(--pig-bg);
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100dvh;
+  overflow-x: hidden;
+  background: var(--pig-bg);
+  color: #fff;
+  font-family: var(--font-sans);
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgba(225, 131, 194, 0.32);
+  color: #fff;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* Material Symbols Rounded (font loaded from Google Fonts in layout.tsx) */
+.msym {
+  display: inline-block;
+  font-family: "Material Symbols Rounded";
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  font-feature-settings: "liga";
+  -webkit-font-smoothing: antialiased;
+  font-variation-settings:
+    "FILL" 0,
+    "wght" 400,
+    "GRAD" 0,
+    "opsz" 24;
+  user-select: none;
+}
+
+@layer components {
+  .glass-0 {
+    background: rgba(19, 15, 18, 0.9);
+    border: 1px solid var(--layer-border);
+    backdrop-filter: blur(30px) saturate(145%);
+    -webkit-backdrop-filter: blur(30px) saturate(145%);
+  }
+
+  .glass-1 {
+    background: var(--layer-1);
+    border: 1px solid var(--layer-border);
+    backdrop-filter: blur(24px) saturate(135%);
+    -webkit-backdrop-filter: blur(24px) saturate(135%);
+  }
+
+  .glass-2 {
+    background: var(--layer-2);
+    border: 1px solid rgba(65, 47, 59, 0.3);
+    backdrop-filter: blur(18px) saturate(125%);
+    -webkit-backdrop-filter: blur(18px) saturate(125%);
+  }
+
+  .icon-btn {
+    display: inline-grid;
+    place-items: center;
+    border-radius: 9999px;
+    color: rgba(255, 255, 255, 0.72);
+    transition:
+      background-color 150ms ease,
+      color 150ms ease,
+      transform 150ms ease;
+  }
+
+  .icon-btn:hover {
+    background: rgba(255, 255, 255, 0.07);
+    color: #fff;
+  }
+
+  .icon-btn:active {
+    transform: scale(0.94);
+  }
+
+  .keycap {
+    display: inline-flex;
+    min-width: 24px;
+    height: 19px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 6px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: rgba(255, 255, 255, 0.07);
+    color: rgba(255, 255, 255, 0.78);
+    font-family: var(--font-mono);
+    font-size: 9px;
+    line-height: 1;
+  }
+
+  .hero-title {
+    color: #f8f2f6;
+    font-weight: 250;
+    letter-spacing: -0.055em;
+    text-shadow:
+      0 0 28px rgba(225, 131, 194, 0.24),
+      0 0 90px rgba(225, 131, 194, 0.17),
+      0 0 180px rgba(225, 131, 194, 0.11);
+  }
+
+  .pigos-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+  }
+
+  .pigos-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .pigos-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .pigos-scroll::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.13);
+  }
+
+  .pigos-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.22);
+  }
+}
+
+/* Quick-settings sliders, styled like the Quickshell StyledSlider */
+.pig-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 22px;
+  background: transparent;
+  cursor: pointer;
+  outline: none;
+}
+
+.pig-range::-webkit-slider-runnable-track {
+  height: 14px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--pig-primary) 0%,
+    var(--pig-primary) var(--fill, 50%),
+    rgba(255, 255, 255, 0.09) var(--fill, 50%),
+    rgba(255, 255, 255, 0.09) 100%
+  );
+  transition: background 80ms linear;
+}
+
+.pig-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 3px;
+  height: 20px;
+  margin-top: -3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.25),
+    0 0 10px rgba(225, 131, 194, 0.45);
+}
+
+.pig-range::-moz-range-track {
+  height: 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.pig-range::-moz-range-progress {
+  height: 14px;
+  border-radius: 999px;
+  background: var(--pig-primary);
+}
+
+.pig-range::-moz-range-thumb {
+  width: 3px;
+  height: 20px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 0 10px rgba(225, 131, 194, 0.45);
+}
+
+.pig-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px rgba(225, 131, 194, 0.35);
+}
+
+@keyframes pigos-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-pigos-fade-up {
+  animation: pigos-fade-up 400ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (max-height: 700px) {
+  .hero-shell {
+    padding-top: 5rem;
+    padding-bottom: 6rem;
+  }
+
+  .hero-hints {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-pigos-fade-up {
+    animation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
