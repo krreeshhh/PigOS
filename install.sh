@@ -1113,14 +1113,12 @@ deploy_pigos() {
     fi
 
     # 5. Dynamic Username & Home Path Adaptation Sweep
-    # Guarantees that any config referencing the blueprint user gets adapted to current user
-    if [ "$HOME" != "/home/Krish" ]; then
-        log_substep "Adapting configuration paths dynamically to ${HOME}..."
-        local sweep_dirs=("$HOME/.config" "$HOME/.local")
-        [ -d "$HOME/.agents" ] && sweep_dirs+=("$HOME/.agents")
-        find "${sweep_dirs[@]}" -type f \( -name "*.qml" -o -name "*.json" -o -name "*.conf" -o -name "*.lua" -o -name "*.service" -o -name "*.sh" -o -name "*.py" -o -name "*.desktop" -o -name "*.md" \) \
-            -exec sed -i "s|/home/Krish|${HOME}|g" {} + 2>/dev/null || true
-    fi
+    # Guarantees that any config referencing the blueprint home placeholder gets adapted to current user
+    log_substep "Adapting configuration paths dynamically to ${HOME}..."
+    local sweep_dirs=("$HOME/.config" "$HOME/.local")
+    [ -d "$HOME/.agents" ] && sweep_dirs+=("$HOME/.agents")
+    find "${sweep_dirs[@]}" -type f \( -name "*.qml" -o -name "*.json" -o -name "*.conf" -o -name "*.lua" -o -name "*.service" -o -name "*.sh" -o -name "*.py" -o -name "*.desktop" -o -name "*.md" -o -name "current" \) \
+        -exec sed -i -e "s|__HOME__|${HOME}|g" {} + 2>/dev/null || true
 
     # 6. Set Permissions on Scripts
     log_substep "Applying executable permissions on scripts..."

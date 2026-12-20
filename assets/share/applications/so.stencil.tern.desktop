@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Tern
-Exec="/home/Krish/.local/bin/tern"
+Exec="__HOME__/.local/bin/tern"
 Icon=so.stencil.tern
 StartupWMClass=so.stencil.tern
 Terminal=false

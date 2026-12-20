@@ -137,7 +137,7 @@ def generate_default_background():
     """
     bg_path = os.path.join(BASE_DIR, "background.png")
     # If wallpaper exists in ~/.wallpaper, pick one and apply subtle blur
-    wall_dir = "/home/Krish/.wallpaper"
+    wall_dir = os.path.expanduser("~/.wallpaper")
     chosen_wall = None
     if os.path.isdir(wall_dir):
         files = [os.path.join(wall_dir, f) for f in os.listdir(wall_dir) if f.lower().endswith(('.png', '.jpg', '.jpeg'))]

@@ -3,7 +3,7 @@
 grub-wallpaper-randomizer.py
 ----------------------------
 Randomizes or updates the background wallpaper for the GRUB theme (qylock-sword)
-using wallpapers from /home/Krish/.wallpaper.
+using wallpapers from ~/.wallpaper.
 
 Applies subtle dark gradients and vignettes to maintain optimal contrast and
 legibility for GRUB boot menu text and icons.

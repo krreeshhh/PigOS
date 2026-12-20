@@ -33,7 +33,7 @@ Item {
 
     property bool capsLockOn: false
     property string activeWallpaperSource: {
-        var dir = Config.wallpaperDirectory || "/home/Krish/.wallpaper";
+        var dir = Config.wallpaperDirectory || "/usr/share/sddm/themes/hyprland-sddm/backgrounds";
         return dir.indexOf("file://") === 0 ? (dir + "/Wall.png") : ("file://" + dir + "/Wall.png");
     }
 
@@ -49,8 +49,8 @@ Item {
     FolderListModel {
         id: wallpaperFolderModel
         folder: {
-            var dir = Config.wallpaperDirectory || "/home/Krish/.wallpaper";
-            if (!dir || dir.length === 0) dir = "/home/Krish/.wallpaper";
+            var dir = Config.wallpaperDirectory || "/usr/share/sddm/themes/hyprland-sddm/backgrounds";
+            if (!dir || dir.length === 0) dir = "/usr/share/sddm/themes/hyprland-sddm/backgrounds";
             return dir.indexOf("file://") === 0 ? dir : ("file://" + dir);
         }
         nameFilters: ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.bmp"]

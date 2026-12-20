@@ -79,8 +79,8 @@
       "widgetsFactor": 1.2,
       "workspaceZoom": 1
     },
-    "thumbnailPath": "/home/Krish/.wallpaper/PigOS-Obsidian.jpg",
-    "wallpaperPath": "/home/Krish/.wallpaper/PigOS-Obsidian.jpg",
+    "thumbnailPath": "__HOME__/.wallpaper/PigOS-Obsidian.jpg",
+    "wallpaperPath": "__HOME__/.wallpaper/PigOS-Obsidian.jpg",
     "widgets": {
       "clock": {
         "cookie": {
@@ -360,7 +360,7 @@
     "updateInterval": 3000
   },
   "screenRecord": {
-    "savePath": "/home/Krish/Videos"
+    "savePath": "__HOME__/Videos"
   },
   "screenSnip": {
     "savePath": ""

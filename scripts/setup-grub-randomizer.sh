@@ -25,7 +25,7 @@ install -m 755 "$RANDOMIZER_SCRIPT" "$BIN_TARGET"
 # 2. Configure passwordless sudo for update-grub-wallpaper
 echo "-> Configuring passwordless execution in $SUDOERS_FILE..."
 cat << 'EOF' > "$SUDOERS_FILE"
-Krish ALL=(ALL) NOPASSWD: /usr/local/bin/update-grub-wallpaper, /usr/bin/cp /tmp/grub_random_bg.png /boot/grub/themes/qylock-sword/background.png
+%wheel ALL=(ALL) NOPASSWD: /usr/local/bin/update-grub-wallpaper, /usr/bin/cp /tmp/grub_random_bg.png /boot/grub/themes/qylock-sword/background.png
 EOF
 chmod 440 "$SUDOERS_FILE"
 

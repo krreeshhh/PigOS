@@ -184,7 +184,7 @@ PanelWindow {
                 ColumnLayout {
                     spacing: 2
                     Text {
-                        text: "Krish"
+                        text: Quickshell.env("USER") || "PigOS"
                         font.family: Theme.fontFamily
                         font.pixelSize: 14
                         font.bold: true

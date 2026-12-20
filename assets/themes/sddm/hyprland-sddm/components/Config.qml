@@ -11,7 +11,7 @@ QtObject {
     property real generalScale: config.realValue("scale") || 1.0 // @desc:Overall UI scale multiplier applied after Qt's automatic per-display high-DPI scale. This option can cause the UI to break, so it is recommended to use the individual width/height/size options instead.
     property bool enableAnimations: config['enable-animations'] === "false" ? false : true // @desc:Enable or disable all animations.
     property bool randomWallpaper: config['random-wallpaper'] === "false" ? false : true // @desc:Automatically pick a random wallpaper from wallpaper-dir every time.
-    property string wallpaperDirectory: config.stringValue("wallpaper-dir") || "/home/Krish/.wallpaper" // @desc:Directory containing wallpapers to pick from.
+    property string wallpaperDirectory: config.stringValue("wallpaper-dir") || "/usr/share/sddm/themes/hyprland-sddm/backgrounds" // @desc:Directory containing wallpapers to pick from.
     property int wallpaperInterval: config.intValue("wallpaper-interval") // @desc:Interval in seconds to automatically cycle wallpapers on the lock screen. 0 to disable periodic cycling.
 
     function automaticScale(devicePixelRatio) {

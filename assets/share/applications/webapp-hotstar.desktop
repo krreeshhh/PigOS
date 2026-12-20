@@ -4,7 +4,7 @@ Type=Application
 Name=Hotstar
 Comment=Hotstar (Web Application)
 Exec=brave-origin --app=https://hotstar.com
-Icon=/home/Krish/.local/share/icons/webapps/hotstar.png
+Icon=__HOME__/.local/share/icons/webapps/hotstar.png
 Terminal=false
 StartupWMClass=hotstar.com
 Categories=Network;WebBrowser;
