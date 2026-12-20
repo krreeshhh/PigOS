@@ -61,5 +61,5 @@ window-decoration = false
 # ─────────────────────────────────────────────
 
 scrollback-limit = 10000
-gtk-custom-css = ?/home/Krish/.config/ghostty/gtk.css
+gtk-custom-css = ?~/.config/ghostty/gtk.css
 
