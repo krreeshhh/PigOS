@@ -1307,10 +1307,8 @@ initialize_theming() {
     fi
 
     local wp_target=""
-    if [ -f "$HOME/.wallpaper/PigOS-Obsidian.jpg" ]; then
-        wp_target="$HOME/.wallpaper/PigOS-Obsidian.jpg"
-    elif [ -f "$HOME/.wallpaper/Reze.png" ]; then
-        wp_target="$HOME/.wallpaper/Reze.png"
+    if [ -f "$HOME/.wallpaper/PigOS-White.png" ]; then
+        wp_target="$HOME/.wallpaper/PigOS-White.png"
     elif [ -d "$HOME/.wallpaper" ]; then
         local first_wp
         first_wp=$(find "$HOME/.wallpaper" -type f \( -name "*.png" -o -name "*.jpg" -o -name "*.webp" \) | head -n 1)

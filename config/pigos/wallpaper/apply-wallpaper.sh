@@ -16,7 +16,7 @@ if [ -f "$CONFIG_FILE" ]; then
 fi
 
 STATE_FILE="${STATE_FILE:-$HOME/.config/PigOS/wallpaper/current}"
-DEFAULT_WALLPAPER="${DEFAULT_WALLPAPER:-$HOME/.wallpaper/PigOS-Obsidian.jpg}"
+DEFAULT_WALLPAPER="${DEFAULT_WALLPAPER:-$HOME/.wallpaper/PigOS-White.png}"
 WALLPAPER_MODE="${WALLPAPER_MODE:-crop}"
 WALLPAPER_BACKEND="${WALLPAPER_BACKEND:-awww}"
 

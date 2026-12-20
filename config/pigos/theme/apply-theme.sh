@@ -14,7 +14,7 @@ if [ -z "$WALLPAPER" ]; then
     if [ -f "$STATE_FILE" ]; then
         WALLPAPER=$(cat "$STATE_FILE")
     else
-        WALLPAPER="$HOME/.wallpaper/PigOS-Obsidian.jpg"
+        WALLPAPER="$HOME/.wallpaper/PigOS-White.png"
     fi
 fi
 
