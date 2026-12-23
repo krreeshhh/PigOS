@@ -13,9 +13,12 @@ Run the universal installer from the repository root:
 ./scripts/install.sh
 ```
 
-Useful flags:
-- `./scripts/install.sh --help`: Show all available stages and options.
-- `./scripts/install.sh --swap` (`-s`): Configure the 8 GB `/swapfile` and `/etc/fstab` entry.
+Useful flags (3 installation modes + diagnostics):
+- `./scripts/install.sh --all` (`-a`): Mode 1 - Install entire config, full setup, all apps & auto-detected drivers.
+- `./scripts/install.sh --core` (`-c`): Mode 2 - Install config only with required core apps & auto-detected drivers.
+- `./scripts/install.sh --drivers-only`: Mode 3 - Auto-detect hardware and install drivers only.
+- `./scripts/install.sh --scan` (`-s`): Print hardware & driver diagnostic report without changes.
+- `./scripts/install.sh --help`: Show all available options.
 - `./scripts/install-apps.sh`: Interactive/CLI installer for desktop apps (including `antigravity`, `ghostty`, `fagram-bin`, `vesktop-bin`, `cine`), system tools (`tmux`, `herdr-bin`), and AI agents (`opencode`).
 
 ### Manual Reproduction Summary

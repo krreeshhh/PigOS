@@ -359,9 +359,9 @@ detect_system_hardware() {
     if [ -n "$pci_wifi" ] || [ -n "$usb_wifi" ] || [ -d /sys/class/net/wlan0 ] || compgen -G "/sys/class/net/wl*" >/dev/null 2>&1; then
         HAS_WIFI="true"
         if [ -n "$pci_wifi" ]; then
-            WIFI_MODEL="$(echo "$pci_wifi" | grep -m1 -i "Network controller" | sed -E 's/^[0-9a-f:.]+ Network controller \[[0-9a-f]+\]: //; s/ \[.*//')"
-            [ -z "$WIFI_MODEL" ] && WIFI_MODEL="$(echo "$pci_wifi" | grep -m1 -iE 'wireless|wi-fi' | sed -E 's/^[0-9a-f:.]+ //; s/ \[.*//')"
-            WIFI_DRIVER="$(echo "$pci_wifi" | grep -m1 -i "Kernel driver in use:" | sed 's/.*Kernel driver in use: //')"
+            WIFI_MODEL="$(echo "$pci_wifi" | grep -m1 -i "Network controller" | sed -E 's/^[0-9a-f:.]+ Network controller \[[0-9a-f]+\]: //; s/ \[.*//' || true)"
+            [ -z "$WIFI_MODEL" ] && WIFI_MODEL="$(echo "$pci_wifi" | grep -m1 -iE 'wireless|wi-fi' | sed -E 's/^[0-9a-f:.]+ //; s/ \[.*//' || true)"
+            WIFI_DRIVER="$(echo "$pci_wifi" | grep -m1 -i "Kernel driver in use:" | sed 's/.*Kernel driver in use: //' || true)"
         elif [ -n "$usb_wifi" ]; then
             WIFI_MODEL="$(echo "$usb_wifi" | head -n1 | sed -E 's/^Bus [0-9]+ Device [0-9]+: ID [0-9a-f:]+ //')"
             WIFI_DRIVER="usb"
@@ -411,8 +411,8 @@ detect_system_hardware() {
             BT_MODEL="$(echo "$usb_bt" | head -n1 | sed -E 's/^Bus [0-9]+ Device [0-9]+: ID [0-9a-f:]+ //')"
             BT_DRIVER="btusb"
         elif [ -n "$pci_bt" ]; then
-            BT_MODEL="$(echo "$pci_bt" | grep -m1 -i "Bluetooth" | sed -E 's/^[0-9a-f:.]+ //; s/ \[.*//')"
-            BT_DRIVER="$(echo "$pci_bt" | grep -m1 -i "Kernel driver in use:" | sed 's/.*Kernel driver in use: //')"
+            BT_MODEL="$(echo "$pci_bt" | grep -m1 -i "Bluetooth" | sed -E 's/^[0-9a-f:.]+ //; s/ \[.*//' || true)"
+            BT_DRIVER="$(echo "$pci_bt" | grep -m1 -i "Kernel driver in use:" | sed 's/.*Kernel driver in use: //' || true)"
         else
             BT_MODEL="Generic Bluetooth HCI Adapter"
             BT_DRIVER="bluez"
@@ -677,9 +677,11 @@ install_and_configure_drivers() {
         log_substep "Enabling NVIDIA VRAM preservation sleep services..."
         sudo systemctl enable nvidia-suspend.service nvidia-hibernate.service nvidia-resume.service 2>/dev/null || true
 
-        # VA-API Environment
-        if ! grep -q "LIBVA_DRIVER_NAME=nvidia" /etc/environment 2>/dev/null; then
-            echo "LIBVA_DRIVER_NAME=nvidia" | sudo tee -a /etc/environment >/dev/null
+        # VA-API Environment (only set globally on dedicated NVIDIA systems, not hybrid iGPU+NVIDIA)
+        if [ "$HAS_AMD_GPU" = "false" ] && [ "$HAS_INTEL_GPU" = "false" ]; then
+            if ! grep -q "LIBVA_DRIVER_NAME=nvidia" /etc/environment 2>/dev/null; then
+                echo "LIBVA_DRIVER_NAME=nvidia" | sudo tee -a /etc/environment >/dev/null
+            fi
         fi
     elif [ "$HAS_AMD_GPU" = "true" ] && [ "$HAS_NVIDIA" = "false" ]; then
         # Pure AMD early KMS
@@ -706,7 +708,10 @@ install_and_configure_drivers() {
     else
         echo -e "[connection]\nwifi.powersave = 2" | sudo tee /etc/NetworkManager/conf.d/default-wifi-powersave-off.conf >/dev/null
     fi
-    if [ -f "$PIGOS_DIR/system/etc/NetworkManager/conf.d/wifi-backend.conf" ]; then
+    if [ "$HAS_BROADCOM_STA" = "true" ]; then
+        log_substep "Broadcom STA (broadcom-wl-dkms) detected: keeping wpa_supplicant instead of iwd."
+        sudo rm -f /etc/NetworkManager/conf.d/wifi-backend.conf 2>/dev/null || true
+    elif [ -f "$PIGOS_DIR/system/etc/NetworkManager/conf.d/wifi-backend.conf" ]; then
         sudo cp "$PIGOS_DIR/system/etc/NetworkManager/conf.d/wifi-backend.conf" /etc/NetworkManager/conf.d/wifi-backend.conf
         if [ -f "$PIGOS_DIR/system/etc/iwd/main.conf" ]; then
             sudo mkdir -p /etc/iwd
@@ -725,7 +730,7 @@ install_and_configure_drivers() {
     # Realtek Wi-Fi ASPM & Sleep Stability Options
     if [ "$HAS_REALTEK_WIFI" = "true" ]; then
         log_substep "Applying Realtek Wi-Fi ASPM and power saving stability parameters..."
-        sudo mkdir -p /etc/modprobe.d /etc/udev/rules.d /usr/lib/systemd/system-sleep
+        sudo mkdir -p /etc/modprobe.d /etc/udev/rules.d /usr/lib/systemd/system-sleep /etc/systemd/system
         [ -f "$PIGOS_DIR/system/etc/modprobe.d/rtw89.conf" ] && sudo cp "$PIGOS_DIR/system/etc/modprobe.d/rtw89.conf" /etc/modprobe.d/rtw89.conf
         [ -f "$PIGOS_DIR/system/etc/modprobe.d/rtw88.conf" ] && sudo cp "$PIGOS_DIR/system/etc/modprobe.d/rtw88.conf" /etc/modprobe.d/rtw88.conf
         [ -f "$PIGOS_DIR/system/etc/udev/rules.d/99-rtl8852be-pci.rules" ] && sudo cp "$PIGOS_DIR/system/etc/udev/rules.d/99-rtl8852be-pci.rules" /etc/udev/rules.d/99-rtl8852be-pci.rules
@@ -1246,15 +1251,15 @@ configure_sddm_theme() {
                 sudo sed -i 's|^GRUB_THEME=.*|GRUB_THEME="/boot/grub/themes/silent/theme.txt"|' /etc/default/grub
             fi
 
-            # Set GRUB graphics resolution
+            # Set GRUB graphics resolution (universal auto-detect)
             if ! grep -q "^GRUB_GFXMODE=" /etc/default/grub; then
                 if grep -q "^#GRUB_GFXMODE=" /etc/default/grub; then
-                    sudo sed -i 's|^#GRUB_GFXMODE=.*|GRUB_GFXMODE="1920x1080,auto"|' /etc/default/grub
+                    sudo sed -i 's|^#GRUB_GFXMODE=.*|GRUB_GFXMODE="auto"|' /etc/default/grub
                 else
-                    echo 'GRUB_GFXMODE="1920x1080,auto"' | sudo tee -a /etc/default/grub >/dev/null
+                    echo 'GRUB_GFXMODE="auto"' | sudo tee -a /etc/default/grub >/dev/null
                 fi
             else
-                sudo sed -i 's|^GRUB_GFXMODE=.*|GRUB_GFXMODE="1920x1080,auto"|' /etc/default/grub
+                sudo sed -i 's|^GRUB_GFXMODE=.*|GRUB_GFXMODE="auto"|' /etc/default/grub
             fi
 
             # Disable foreign NVRAM BootNext entries
@@ -1343,27 +1348,16 @@ show_menu() {
     show_banner
     print_hardware_report
 
-    echo -e "${BOLD}Select an action from the Universal Launcher:${NC}"
+    echo -e "${BOLD}Select an installation mode:${NC}"
     echo
-    echo -e "  ${CYAN}[1]${NC} ${BOLD}Universal Auto-Installation${NC} ${GREEN}(Recommended)${NC}"
-    echo -e "      Auto-detects drivers, installs microcode, Hyprland, Quickshell, SDDM & Themes"
+    echo -e "  ${CYAN}[1]${NC} ${BOLD}Install Entire Config + Full Setup + Drivers${NC} ${GREEN}(Recommended)${NC}"
+    echo -e "      Auto-detects hardware drivers, installs all core & optional apps, swap, SDDM, and full PigOS config"
     echo
-    echo -e "  ${CYAN}[2]${NC} ${BOLD}Standard Desktop Installation${NC} (Core Only)"
-    echo -e "      Installs auto-detected drivers and core desktop (skips optional applications)"
+    echo -e "  ${CYAN}[2]${NC} ${BOLD}Install Config Only + Required Apps + Drivers${NC}"
+    echo -e "      Auto-detects hardware drivers, installs only required core packages, and deploys PigOS config"
     echo
-    echo -e "  ${CYAN}[3]${NC} ${BOLD}Full Desktop + User Applications${NC}"
-    echo -e "      Core desktop plus Discord, VS Code, Telegram, Spotify, Loupe, and Media Tools"
-    echo
-    echo -e "  ${CYAN}[4]${NC} ${BOLD}Hardware & Driver Diagnostic Scan Only${NC} (Dry Run)"
-    echo -e "      Inspect hardware, driver compatibility, and planned packages without changes"
-    echo
-    echo -e "  ${CYAN}[5]${NC} ${BOLD}Deploy Configuration Files & Assets Only${NC}"
-    echo -e "      Quick sync of ~/.config, scripts, and themes with automated username adaptation"
-    echo
-    echo -e "  ${CYAN}[6]${NC} ${BOLD}Install & Configure Drivers Only${NC}"
-    echo -e "      Installs auto-detected microcode, kernel headers, GPU drivers, and system quirks"
-    echo
-    echo -e "  ${CYAN}[7]${NC} ${BOLD}Configure 8GB Swap Space Only${NC}"
+    echo -e "  ${CYAN}[3]${NC} ${BOLD}Install Drivers Only${NC} (Auto-Detect Hardware)"
+    echo -e "      Probes CPU, GPU, Wi-Fi, Bluetooth, audio, and system quirks and installs matching drivers only"
     echo
     echo -e "  ${RED}[q]${NC} Quit"
     echo
@@ -1398,17 +1392,12 @@ run_full_install() {
 # Entrypoint & CLI Argument Handling
 # ------------------------------------------------------------------------------
 case "${1:-}" in
-    --all|-a)
+    --all|-a|--auto|-y|--yes)
         show_banner
         INSTALL_APPS="true"
         run_full_install
         ;;
-    --core|-c)
-        show_banner
-        INSTALL_APPS="false"
-        run_full_install
-        ;;
-    --auto|-y|--yes)
+    --core|-c|--config-only)
         show_banner
         INSTALL_APPS="false"
         run_full_install
@@ -1419,21 +1408,12 @@ case "${1:-}" in
         log_success "Hardware diagnostic probe completed. No system modifications were made."
         exit 0
         ;;
-    --drivers-only)
+    --drivers-only|--drivers)
         show_banner
         check_arch_linux
         ensure_sudo
         install_and_configure_drivers
         log_success "Driver installation and system configuration completed."
-        exit 0
-        ;;
-    --config-only)
-        show_banner
-        check_arch_linux
-        deploy_pigos
-        setup_pigos_venv
-        initialize_theming
-        log_success "Configurations and assets deployed successfully to ${HOME}."
         exit 0
         ;;
     --swap)
@@ -1449,29 +1429,27 @@ case "${1:-}" in
         echo "Universal Arch Linux Hyprland & Quickshell PigOS Setup"
         echo
         echo "Options:"
-        echo "  -y, --auto, --yes     Run universal auto-installation (unattended)"
-        echo "  -c, --core            Install auto-detected drivers & core desktop (Standard)"
-        echo "  -a, --all             Install auto-detected drivers, core desktop & optional applications"
+        echo "  -a, --all, --auto     Mode 1: Install entire config, full setup, all apps & auto-detected drivers"
+        echo "  -c, --core            Mode 2: Install config with required core apps & auto-detected drivers"
+        echo "      --drivers-only    Mode 3: Auto-detect hardware and install drivers only"
         echo "  -s, --scan, --dry-run Probe hardware and print driver diagnostic report (no changes)"
-        echo "      --drivers-only    Install and configure auto-detected drivers only"
-        echo "      --config-only     Deploy configuration files and themes only (skip package manager)"
         echo "      --swap            Configure 8GB system swapfile (/swapfile)"
         echo "  -h, --help            Show this help manual and exit"
         echo
-        echo "Run without options to launch the interactive Universal Launcher."
+        echo "Run without options to launch the interactive 3-mode installer."
         exit 0
         ;;
     "")
         show_menu
         choice=""
         if [ -e /dev/tty ]; then
-            read -rp "Enter selection [1-7 / q]: " choice </dev/tty || choice=""
+            read -rp "Enter selection [1-3 / q]: " choice </dev/tty || choice=""
         else
-            read -rp "Enter selection [1-7 / q]: " choice || choice=""
+            read -rp "Enter selection [1-3 / q]: " choice || choice=""
         fi
         case "$choice" in
             1)
-                INSTALL_APPS="false"
+                INSTALL_APPS="true"
                 run_full_install
                 ;;
             2)
@@ -1479,32 +1457,10 @@ case "${1:-}" in
                 run_full_install
                 ;;
             3)
-                INSTALL_APPS="true"
-                run_full_install
-                ;;
-            4)
-                show_banner
-                print_hardware_report
-                log_success "Diagnostic scan completed."
-                exit 0
-                ;;
-            5)
-                check_arch_linux
-                deploy_pigos
-                setup_pigos_venv
-                initialize_theming
-                log_success "Configurations deployed successfully!"
-                ;;
-            6)
                 check_arch_linux
                 ensure_sudo
                 install_and_configure_drivers
                 log_success "Driver configuration completed!"
-                ;;
-            7)
-                check_arch_linux
-                ensure_sudo
-                FORCE_SWAP="true" configure_swap
                 ;;
             q|Q)
                 log_info "Setup aborted by user."

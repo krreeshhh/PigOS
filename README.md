@@ -167,26 +167,20 @@ The suite features an Intelligent Hardware Detection Engine (`scripts/install.sh
 #### Launch Options
 
 ```bash
-# Interactive Universal Launcher Menu
+# Interactive 3-Mode Installer
 ./scripts/install.sh
+
+# Mode 1: Install entire config + full setup + all apps + auto-detected drivers
+./scripts/install.sh --all
+
+# Mode 2: Install config only + required core apps + auto-detected drivers
+./scripts/install.sh --core
+
+# Mode 3: Auto-detect hardware and install drivers only
+./scripts/install.sh --drivers-only
 
 # Probe and display hardware diagnostics without making changes
 ./scripts/install.sh --scan
-
-# Standard Core Installation (Hyprland + Quickshell + Auto-detected Drivers)
-./scripts/install.sh --core
-
-# Full Desktop Installation (Core Desktop + All Browsers + Media & Dev Tools)
-./scripts/install.sh --all
-
-# Auto-detect and install driver stack only
-./scripts/install.sh --drivers-only
-
-# Deploy configuration files only (Zero package installs, path adaptation only)
-./scripts/install.sh --config-only
-
-# Unattended automated installation
-./scripts/install.sh --auto
 ```
 
 ---
