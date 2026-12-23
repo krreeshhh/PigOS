@@ -42,7 +42,7 @@ log_substep() { echo -e "  ${MAGENTA}→${NC} $*"; }
 # ------------------------------------------------------------------------------
 # Paths & Global Variables
 # ------------------------------------------------------------------------------
-PIGOS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PIGOS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BACKUP_DIR="$HOME/.config_backup_$(date +%Y%m%d_%H%M%S)"
 INSTALL_APPS="false"
 FORCE_SWAP="false"
@@ -954,9 +954,6 @@ configure_system_services() {
     if [ "$HAS_ASUS_HARDWARE" = "true" ] && [ -d /sys/class/leds/asus::kbd_backlight ]; then
         user_services+=("asus-kbd-white.service")
     fi
-    if command -v tern >/dev/null 2>&1 || [ -x /usr/bin/tern ]; then
-        user_services+=("tern-remote.service")
-    fi
 
     for srv in "${user_services[@]}"; do
         log_substep "Enabling user service: ${srv}"
@@ -1150,16 +1147,6 @@ deploy_pigos() {
                 sudo chmod 755 /usr/lib/nautilus/extensions-4/libnautilus-theme-reloader.so
             fi
         ) || log_warn "Could not automatically compile Nautilus theme reloader extension."
-    fi
-
-    # 9. Tern Terminal Integration (manual binary from https://stencil.so)
-    if command -v tern >/dev/null 2>&1 || [ -x /usr/bin/tern ]; then
-        local tern_bin
-        tern_bin="$(command -v tern 2>/dev/null || echo /usr/bin/tern)"
-        ln -sf "$tern_bin" "$HOME/.local/bin/tern"
-        log_substep "Linked Tern binary: ~/.local/bin/tern -> ${tern_bin}"
-    else
-        log_warn "Tern (/usr/bin/tern) not found. Download manually from https://stencil.so if needed."
     fi
 
     if [ -d "$BACKUP_DIR" ]; then

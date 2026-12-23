@@ -1,12 +1,12 @@
 # Universal Hardware Detection & Driver Matrix Reference
 
-This repository features an automated Universal Hardware Detection & Driver Engine (`install.sh`) that dynamically interrogates the system architecture, CPU microcode, GPU vendor/generation, Wi-Fi and Bluetooth chipsets, chassis type, kernel flavor, and hardware quirks to deploy the exact matching driver and configuration stack on any Arch Linux machine.
+This repository features an automated Universal Hardware Detection & Driver Engine (`scripts/install.sh`) that dynamically interrogates the system architecture, CPU microcode, GPU vendor/generation, Wi-Fi and Bluetooth chipsets, chassis type, kernel flavor, and hardware quirks to deploy the exact matching driver and configuration stack on any Arch Linux machine.
 
 ---
 
 ## 1. Hardware Detection Engine Architecture
 
-When `./install.sh` executes (or when run with `--scan`), the engine interrogates the live system across the following hardware tiers:
+When `./scripts/install.sh` executes (or when run with `--scan`), the engine interrogates the live system across the following hardware tiers:
 
 ### A. CPU Architecture & Microcode
 * **AMD Processors:** Probes `AuthenticAMD` via `/proc/cpuinfo` -> Installs `amd-ucode`.

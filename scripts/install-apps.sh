@@ -64,6 +64,7 @@ ensure_sudo() {
 # GUI & Desktop Applications
 APPS=(
     "ab-download-manager-bin"   # AB Download Manager
+    "antigravity"               # Google Antigravity IDE
     "cliamp-bin"                # cliamp (Retro terminal music player)
     "ghostty"                   # Ghostty Terminal Emulator (Repo/AUR)
     "localsend-bin"             # LocalSend (AirDrop alternative)
@@ -82,9 +83,7 @@ SYSTEM_PACKAGES=(
 
 # AI Coding Agents & Platforms
 AI_AGENTS=(
-    "antigravity-cli"           # Google Antigravity Agentic Platform (agy)
     "opencode"                  # OpenCode AI coding agent
-    "omp"                       # Oh My Pi coding agent
 )
 
 # ------------------------------------------------------------------------------
@@ -140,7 +139,7 @@ show_menu() {
     echo "  1) Install All (Apps, System Packages, AI Agents)"
     echo "  2) Install Desktop Apps only"
     echo "  3) Install System Packages only (Tmux, Herdr)"
-    echo "  4) Install AI Agents only (OpenCode, OMP)"
+    echo "  4) Install AI Agents only (OpenCode)"
     echo "  q) Quit"
     echo
 }

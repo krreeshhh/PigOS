@@ -19,7 +19,7 @@ cliamp-bin
 upscayl-bin
 
 # Development & AI Platforms
-antigravity-cli
+antigravity
 spotify
 firebase-tools
 vercel

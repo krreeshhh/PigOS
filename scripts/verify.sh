@@ -32,11 +32,11 @@ print('\033[1;36m===============================================================
 # 1. Structure & Core Manifests
 print('\033[1m[1. Directory Structure & Core Manifests]\033[0m')
 test('PigOS repository path exists', os.path.isdir(PIGOS))
-test('install.sh exists & is executable', os.path.isfile(f'{PIGOS}/install.sh') and os.access(f'{PIGOS}/install.sh', os.X_OK))
+test('scripts/install.sh exists & is executable', os.path.isfile(f'{PIGOS}/scripts/install.sh') and os.access(f'{PIGOS}/scripts/install.sh', os.X_OK))
 test('scripts/hyprland.sh exists & is executable', os.path.isfile(f'{PIGOS}/scripts/hyprland.sh') and os.access(f'{PIGOS}/scripts/hyprland.sh', os.X_OK))
-test('MANIFEST.md documentation present', os.path.isfile(f'{PIGOS}/MANIFEST.md'))
-test('REPRODUCTION.md reproduction guide present', os.path.isfile(f'{PIGOS}/REPRODUCTION.md'))
-test('INSTALL-ORDER.md deployment checklist present', os.path.isfile(f'{PIGOS}/INSTALL-ORDER.md'))
+test('README.md documentation present', os.path.isfile(f'{PIGOS}/README.md'))
+test('LICENSE file present', os.path.isfile(f'{PIGOS}/LICENSE'))
+test('Project.md consolidated reference present', os.path.isfile(f'{PIGOS}/Project.md'))
 
 # 2. Package Manifests & Clean State
 print('\n\033[1m[2. Package Manifests & Accuracy]\033[0m')
@@ -58,7 +58,7 @@ with open(f'{pkg_dir}/aur-optional.txt') as f:
 test('nautilus present in pacman-runtime.txt', 'nautilus' in pac_runtime)
 test('dolphin NOT present in pacman-runtime.txt', 'dolphin' not in pac_runtime)
 test('brave-origin-bin present in aur-optional.txt', 'brave-origin-bin' in aur_optional)
-test('antigravity-cli present in aur-optional.txt', 'antigravity-cli' in aur_optional)
+test('antigravity present in aur-optional.txt', 'antigravity' in aur_optional)
 test('zoom NOT present in aur-optional.txt', 'zoom' not in aur_optional)
 test('helium-browser-bin NOT present in package manifests', 'helium-browser-bin' not in aur_runtime and 'helium-browser-bin' not in aur_optional)
 test('whitesur-icon-theme present in aur-runtime.txt', 'whitesur-icon-theme' in aur_runtime)
@@ -191,7 +191,7 @@ test('rofi NOT in pacman-runtime.txt (Quickshell is active launcher)', 'rofi' no
 
 # 10. Installer CLI & Integration Test
 print('\n\033[1m[10. Installer CLI Interface Checks]\033[0m')
-res_help = subprocess.run([f'{PIGOS}/install.sh', '--help'], capture_output=True, text=True)
+res_help = subprocess.run([f'{PIGOS}/scripts/install.sh', '--help'], capture_output=True, text=True)
 test('install.sh --help flag works and outputs help menu', res_help.returncode == 0 and 'Usage:' in res_help.stdout)
 
 # 11. Antigravity Agent, Mechanic Skill & Sudo Password Screen

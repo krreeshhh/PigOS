@@ -244,7 +244,7 @@ finish_setup() {
     echo
     log_success "Base Hyprland environment is ready!"
     log_info "To install the full pigos suite (Quickshell, Material You theme engine),"
-    log_info "run: ./install.sh"
+    log_info "run: ./scripts/install.sh"
     echo
 }
 

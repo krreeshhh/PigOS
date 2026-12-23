@@ -1,8 +1,19 @@
+# Python
 __pycache__/
 *.py[cod]
 *$py.class
+
+# Build & ISO artifacts
+build/
+PigOS-Iso/out/
+PigOS-Iso/work/
+PigOS-Iso/local-repo/
+
+# Logs, sockets & snapshots
 *.log
 *.sock
 session-snapshots/
+
+# OS & local binaries
 .DS_Store
 bin/tern

@@ -67,7 +67,6 @@ inode/directory=org.gnome.Nautilus.desktop
 x-scheme-handler/trash=org.gnome.Nautilus.desktop
 x-scheme-handler/file=org.gnome.Nautilus.desktop
 x-scheme-handler/itms=sidra.desktop
-x-scheme-handler/tern=so.stencil.tern.url.desktop
 x-scheme-handler/antigravity=antigravity.desktop
 
 [Added Associations]

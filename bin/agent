@@ -21,7 +21,7 @@ get_config_val() {
 cmd_default() {
   if [ $# -eq 0 ]; then
     local current
-    current=$(get_config_val "default_agent" "antigravity-cli")
+    current=$(get_config_val "default_agent" "opencode")
     printf 'Default agent: %s\n' "$current"
     return 0
   fi
@@ -36,13 +36,7 @@ try:
 except Exception:
     d = {}
 d['default_agent'] = '$new_agent'
-if '$new_agent' in ['antigravity-cli', 'antigravity', 'agy']:
-    d['command'] = 'agy'
-    d['prompt_flag'] = '-i'
-elif '$new_agent' in ['omp']:
-    d['command'] = 'omp'
-    d['prompt_flag'] = '-p'
-elif '$new_agent' in ['opencode']:
+if '$new_agent' in ['opencode']:
     d['command'] = 'opencode'
     d['prompt_flag'] = '--prompt'
 json.dump(d, open(path, 'w'), indent=2)
@@ -122,7 +116,7 @@ Usage: agent <command> [arguments]
 Commands:
   run [prompt]           Launch the default agent (in terminal or GUI window)
   crash [pid]            Diagnose a crash report for the given PID (or latest crash)
-  default [agent_name]   Get or set the default agent (e.g. antigravity-cli, omp)
+  default [agent_name]   Get or set the default agent (e.g. opencode)
   help                   Show this help message
 
 Aliases:

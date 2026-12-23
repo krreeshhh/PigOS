@@ -150,7 +150,7 @@ cd ~/PigOS
 
 ### 2. Universal Hardware Detection & Launcher
 
-The suite features an Intelligent Hardware Detection Engine (`install.sh`) that probes the host environment and deploys the appropriate drivers, microcode, kernel headers, hardware acceleration, and quirk fixes for any Arch Linux installation:
+The suite features an Intelligent Hardware Detection Engine (`scripts/install.sh`) that probes the host environment and deploys the appropriate drivers, microcode, kernel headers, hardware acceleration, and quirk fixes for any Arch Linux installation:
 
 * **CPU Microcode:** Auto-probes Intel (`intel-ucode`) and AMD (`amd-ucode`).
 * **Kernel Headers:** Automatically pairs with `linux`, `linux-lts`, `linux-zen`, or `linux-hardened`.
@@ -168,25 +168,25 @@ The suite features an Intelligent Hardware Detection Engine (`install.sh`) that 
 
 ```bash
 # Interactive Universal Launcher Menu
-./install.sh
+./scripts/install.sh
 
 # Probe and display hardware diagnostics without making changes
-./install.sh --scan
+./scripts/install.sh --scan
 
 # Standard Core Installation (Hyprland + Quickshell + Auto-detected Drivers)
-./install.sh --core
+./scripts/install.sh --core
 
 # Full Desktop Installation (Core Desktop + All Browsers + Media & Dev Tools)
-./install.sh --all
+./scripts/install.sh --all
 
 # Auto-detect and install driver stack only
-./install.sh --drivers-only
+./scripts/install.sh --drivers-only
 
 # Deploy configuration files only (Zero package installs, path adaptation only)
-./install.sh --config-only
+./scripts/install.sh --config-only
 
 # Unattended automated installation
-./install.sh --auto
+./scripts/install.sh --auto
 ```
 
 ---
@@ -226,14 +226,11 @@ pigos/
 ├── lib/                     # Bundled layer-shell runtime helper libraries
 ├── metadata/                # Architecture specifications, permission matrices, and path maps
 ├── packages/                # Explicit package manifests (pacman, AUR, fonts, manual)
-├── scripts/                 # System verification test suite and maintenance utilities
+├── scripts/                 # Universal installer (install.sh), verification suite, and utilities
 ├── system/                  # System-level root configuration (/etc, /usr, modprobe, udev)
-├── install.sh               # Universal automated deployment script
-├── MANIFEST.md              # Complete catalog of all tracked files
-├── NOTICE.md                # Attribution and upstream project notes
-└── README.md                # Documentation and architecture guide
-├── REPRODUCTION.md          # Step-by-step fresh install guide
-└── INSTALL-ORDER.md         # Deterministic dependency execution order
+├── LICENSE                  # MIT license
+├── Project.md               # Consolidated architecture, install notes, and attributions
+└── README.md                # Documentation and quick-start guide
 ```
 
 ---
@@ -260,4 +257,4 @@ This runs a test suite (72 automated checks) covering:
 
 ## License
 
-This configuration is released under the [MIT License](LICENSE), except the vendored PigOS shell tree under `config/quickshell/pigos/`, which is GPL-3.0 and is based on [`end-4/dots-hyprland`](https://github.com/end-4/dots-hyprland) (see `NOTICE.md` and `LICENSE-GPL-3.0` inside that tree).
+This configuration is released under the [MIT License](LICENSE), except the vendored PigOS shell tree under `config/quickshell/pigos/`, which is GPL-3.0 and is based on [`end-4/dots-hyprland`](https://github.com/end-4/dots-hyprland) (see [Project.md](Project.md) and `LICENSE-GPL-3.0` inside that tree).
