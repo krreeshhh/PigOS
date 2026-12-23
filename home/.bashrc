@@ -35,3 +35,9 @@ alias agy='agy --dangerously-skip-permissions'
 if command -v zoxide &>/dev/null; then
     eval "$(zoxide init bash)"
 fi
+
+# Case-insensitive Tab completion & immediate suggestions
+bind 'set completion-ignore-case on'
+bind 'set show-all-if-ambiguous on'
+bind 'set completion-map-case on'
+bind 'set colored-stats on'
