@@ -21,6 +21,13 @@
 ------------------
 hl.env("XCURSOR_THEME", "Bibata-Modern-Ice")
 hl.env("XCURSOR_SIZE", "24")
+hl.env("HYPRCURSOR_THEME", "Bibata-Modern-Ice")
+hl.config({
+    cursor = {
+        no_hardware_cursors = 1,
+        inactive_timeout = 0,
+    },
+})
 
 
 ------------------
@@ -476,6 +483,15 @@ hl.window_rule({
     center = true,
 })
 
+-- Calamares Installer Floating Window Rule
+hl.window_rule({
+    name   = "calamares-floating-window",
+    match  = { class = "^(calamares|io\\.calamares\\.calamares)$" },
+    float  = true,
+    center = true,
+    size   = "980 660",
+})
+
 -- File Pickers & Dialogs Floating & Transparency Window Rules
 hl.window_rule({
     name    = "dialog-pickers-floating",
@@ -565,6 +581,7 @@ hl.layer_rule({ name = "pigos-lock-pusher",     match = { namespace = "quickshel
 hl.layer_rule({ name = "pigos-overlay",         match = { namespace = "quickshell:overlay" }, no_anim = true })
 hl.layer_rule({ name = "pigos-region-selector", match = { namespace = "quickshell:regionSelector" }, no_anim = true })
 hl.layer_rule({ name = "pigos-screenshot",      match = { namespace = "quickshell:screenshot" }, no_anim = true })
+hl.layer_rule({ name = "pigos-screenshot-freeze", match = { namespace = "pigos-screenshot-freeze" }, no_anim = true })
 hl.layer_rule({ name = "pigos-wallpaper",       match = { namespace = "quickshell:wallpaperSelector" }, animation = "slide top" })
 
 -- Rofi App Launcher Layer Rule

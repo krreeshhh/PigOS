@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/logos/pigos-logo.png" width="180" alt="PigOS Logo" />
+
 # PigOS
 
 ### Arch Linux · Hyprland · Quickshell · Material You

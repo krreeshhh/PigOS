@@ -554,14 +554,18 @@ ContentPage {
             spacing: 20
             Layout.topMargin: 10
             Layout.bottomMargin: 10
-            IconImage {
-                implicitSize: 80
-                source: Quickshell.iconPath(SystemInfo.logo)
+            Image {
+                Layout.preferredWidth: 80
+                Layout.preferredHeight: 80
+                source: Qt.resolvedUrl("../../assets/images/pigos-icon.png")
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                mipmap: true
             }
             ColumnLayout {
                 Layout.alignment: Qt.AlignVCenter
                 StyledText {
-                    text: SystemInfo.distroName
+                    text: "PigOS"
                     font.pixelSize: Appearance.font.pixelSize.title
                 }
                 StyledText {

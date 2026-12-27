@@ -642,9 +642,9 @@ install_and_configure_drivers() {
 
         # GRUB Parameters (if GRUB is used)
         if [ "$BOOTLOADER_TYPE" = "GRUB" ] && [ -f /etc/default/grub ]; then
-            if ! grep -q "NVreg_EnableS0ixPowerManagement=1" /etc/default/grub; then
-                log_substep "Adding NVIDIA S0ix and modeset parameters to /etc/default/grub..."
-                sudo sed -i 's/GRUB_CMDLINE_LINUX_DEFAULT="\(.*\)"/GRUB_CMDLINE_LINUX_DEFAULT="\1 nvidia.NVreg_EnableS0ixPowerManagement=1 nvidia.NVreg_PreserveVideoMemoryAllocations=1 nvidia.NVreg_TemporaryFilePath=\/var\/tmp nvidia_drm.modeset=1 nvidia_drm.fbdev=1"/' /etc/default/grub
+            if ! grep -q "modprobe.blacklist=nouveau" /etc/default/grub; then
+                log_substep "Adding NVIDIA S0ix, modeset, and nouveau blacklist parameters to /etc/default/grub..."
+                sudo sed -i 's|GRUB_CMDLINE_LINUX_DEFAULT="\(.*\)"|GRUB_CMDLINE_LINUX_DEFAULT="\1 nvidia-drm.modeset=1 nvidia-drm.fbdev=1 modprobe.blacklist=nouveau nvidia.NVreg_EnableS0ixPowerManagement=1 nvidia.NVreg_PreserveVideoMemoryAllocations=1 nvidia.NVreg_TemporaryFilePath=/var/tmp"|' /etc/default/grub
                 if command -v grub-mkconfig >/dev/null 2>&1; then
                     sudo grub-mkconfig -o /boot/grub/grub.cfg 2>/dev/null || true
                 fi
@@ -679,8 +679,12 @@ install_and_configure_drivers() {
 
         # VA-API Environment (only set globally on dedicated NVIDIA systems, not hybrid iGPU+NVIDIA)
         if [ "$HAS_AMD_GPU" = "false" ] && [ "$HAS_INTEL_GPU" = "false" ]; then
-            if ! grep -q "LIBVA_DRIVER_NAME=nvidia" /etc/environment 2>/dev/null; then
-                echo "LIBVA_DRIVER_NAME=nvidia" | sudo tee -a /etc/environment >/dev/null
+            if ! grep -q "^LIBVA_DRIVER_NAME=nvidia$" /etc/environment 2>/dev/null; then
+                sudo sed -i 's/MOZ_DISABLE_RDD_SANDBOX=1LIBVA_DRIVER_NAME=nvidia/MOZ_DISABLE_RDD_SANDBOX=1\nLIBVA_DRIVER_NAME=nvidia/g' /etc/environment 2>/dev/null || true
+                if ! grep -q "^LIBVA_DRIVER_NAME=nvidia$" /etc/environment 2>/dev/null; then
+                    [ -s /etc/environment ] && [ -n "$(tail -c1 /etc/environment 2>/dev/null)" ] && printf '\n' | sudo tee -a /etc/environment >/dev/null
+                    echo "LIBVA_DRIVER_NAME=nvidia" | sudo tee -a /etc/environment >/dev/null
+                fi
             fi
         fi
     elif [ "$HAS_AMD_GPU" = "true" ] && [ "$HAS_NVIDIA" = "false" ]; then
@@ -1234,21 +1238,21 @@ configure_sddm_theme() {
     sudo chmod 666 /usr/share/sddm/themes/hyprland-sddm/background.png 2>/dev/null || true
 
     # Deploy GRUB theme if GRUB is active
-    if [ "$BOOTLOADER_TYPE" = "GRUB" ] && [ -d "$PIGOS_DIR/assets/themes/grub/silent" ]; then
-        log_substep "Configuring silent GRUB bootloader theme..."
-        sudo mkdir -p /boot/grub/themes/silent
-        sudo cp -r "$PIGOS_DIR/assets/themes/grub/silent/"* /boot/grub/themes/silent/
+    if [ "$BOOTLOADER_TYPE" = "GRUB" ] && [ -d "$PIGOS_DIR/assets/themes/grub/pigos" ]; then
+        log_substep "Configuring PigOS GRUB bootloader theme..."
+        sudo mkdir -p /boot/grub/themes/pigos
+        sudo cp -r "$PIGOS_DIR/assets/themes/grub/pigos/"* /boot/grub/themes/pigos/
 
         if [ -f /etc/default/grub ]; then
             # Set GRUB theme
             if ! grep -q "^GRUB_THEME=" /etc/default/grub; then
                 if grep -q "^#GRUB_THEME=" /etc/default/grub; then
-                    sudo sed -i 's|^#GRUB_THEME=.*|GRUB_THEME="/boot/grub/themes/silent/theme.txt"|' /etc/default/grub
+                    sudo sed -i 's|^#GRUB_THEME=.*|GRUB_THEME="/boot/grub/themes/pigos/theme.txt"|' /etc/default/grub
                 else
-                    echo 'GRUB_THEME="/boot/grub/themes/silent/theme.txt"' | sudo tee -a /etc/default/grub >/dev/null
+                    echo 'GRUB_THEME="/boot/grub/themes/pigos/theme.txt"' | sudo tee -a /etc/default/grub >/dev/null
                 fi
             else
-                sudo sed -i 's|^GRUB_THEME=.*|GRUB_THEME="/boot/grub/themes/silent/theme.txt"|' /etc/default/grub
+                sudo sed -i 's|^GRUB_THEME=.*|GRUB_THEME="/boot/grub/themes/pigos/theme.txt"|' /etc/default/grub
             fi
 
             # Set GRUB graphics resolution (universal auto-detect)

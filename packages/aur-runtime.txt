@@ -1,5 +1,5 @@
 # Desktop UI & Theming
-bibata-cursor-theme
+bibata-cursor-theme-bin
 whitesur-icon-theme
 
 
