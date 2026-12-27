@@ -205,3 +205,26 @@ When the user encounters a bug, broken hardware rule, missing package/service, i
      ```bash
      gh issue close <num> --repo krreeshhh/PigOS --comment "Fixed globally in commit <short-sha> (available via pigos-update)."
      ```
+
+---
+
+## 7. Integrated PigOS Companion Skills, Rules & Maintenance Policy
+
+PigOS bundles a modular agent skill and rule suite under `~/.agents/` (synced from `home/.agents/` in both `PigOS-Dotfiles` and `PigOS-ISO`). Read and follow these companion files alongside this skill depending on the task:
+
+| Skill / Rule | Location | Scope & Key Conventions |
+| :--- | :--- | :--- |
+| **`mechanic` (`/mechanic`)** | [`~/.agents/skills/mechanic/SKILL.md`](file:///home/krish/.agents/skills/mechanic/SKILL.md) | Master Arch Linux & Wayland maintenance runbook. Enforces autonomous execution, `SUDO_ASKPASS="$HOME/.local/bin/mechanic-askpass" sudo -A` graphical elevation (`AuthDialog.qml` / Rofi / `pinentry-qt`), native packaging only (`pacman` + `yay`; **no Flatpaks, Snaps, or Nix**), ASUS TUF (`FA506NFR` / Ryzen 7 7435HS + RTX 2050 `nvidia-open-dkms` / static white `asus::kbd_backlight`) hardware profile, Realtek Wi-Fi/BT fixes, and 8 GB `/swapfile` policy. |
+| **`mechanic` Rule** | `home/.agents/rules/mechanic.md` (`~/.agents/rules/mechanic.md`) | `model_decision` rule activating the Mechanic persona and routing crash, Quickshell, Hyprland, and theming tasks cleanly without overwriting user styling or glass corner fillets. |
+| **`diagnose-crash`** | [`~/.agents/skills/diagnose-crash/SKILL.md`](file:///home/krish/.agents/skills/diagnose-crash/SKILL.md) | Crash & coredump triage using `crash-watch.service`, `bin/crash`, `~/.local/state/crashes/crash_*.md`, `coredumpctl info`, and `journalctl _PID=<pid>`. Pair with **Section 6** above whenever a crash turns out to be a global PigOS defect. |
+| **`quickshell-dev`** | [`~/.agents/skills/quickshell-dev/SKILL.md`](file:///home/krish/.agents/skills/quickshell-dev/SKILL.md) | Quickshell Wayland layer-shell UI development (`Theme` tokens, bars, popups, IPC handlers, `WlrLayershell` layering/keyboard focus). Remember the PigOS active shell runs via `qs -p ~/.config/quickshell/pigos` (with legacy fallback dialogs in `~/.config/quickshell/`). |
+| **`hyprland-config`** | [`~/.agents/skills/hyprland-config/SKILL.md`](file:///home/krish/.agents/skills/hyprland-config/SKILL.md) | Hyprland Lua/Hyprlang tuning (`hyprland.lua`, `hyprland.conf`, `pip.lua`), `SUPER` keybinds, blur layer rules, and `hyprctl reload` / `hyprctl configerrors` checks. |
+| **`theme-manager`** | [`~/.agents/skills/theme-manager/SKILL.md`](file:///home/krish/.agents/skills/theme-manager/SKILL.md) | Material You / glass color pipeline (`~/.config/pigos/theme/colors.json`, `generate-theme.py`, `apply-theme.sh`, `matugen`, `awww`), plus live `quickshell ipc call shell reloadTheme` propagation. |
+| **`find-skills`** | [`~/.agents/skills/find-skills/SKILL.md`](file:///home/krish/.agents/skills/find-skills/SKILL.md) | Discovering/installing additional open-ecosystem agent skills via `npx skills`. |
+
+### Quick Elevation & Helper Binary Map (`~/.local/bin/`)
+- **`mechanic-askpass` / `mechanic`**: Graphical sudo askpass modal (`SUDO_ASKPASS="$HOME/.local/bin/mechanic-askpass" sudo -A ...`).
+- **`pigos-update`**: OTA updater (`--check`, `--apply`, `--full`, `--rollback`) syncing strictly from `krreeshhh/PigOS` `main`.
+- **`crash` / `crash-watch`**: Automated systemd-coredump capture and diagnostic markdown generator.
+- **`power-profile-manager` / `rtw89-watchdog` / `patch-hyprland-blur`**: System hardware power, Realtek Wi-Fi ASPM/watchdog, and Hyprland frosted-blur patch helpers.
+- **`asus-kbd-white` / `bluetooth-connect` / `cloudflare-dns` / `ledge` / `hypr-pip-helper`**: Static white TUF RGB initializer, multipoint BT connector, DNS switcher, file shelf, and PiP helper daemon.
