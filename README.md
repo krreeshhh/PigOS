@@ -136,23 +136,17 @@ The default modifier key is `SUPER` (`Mod4`).
 
 ---
 
-## ⬇ Download Bootable ISO
+## ⬇ ISO Download
 
-Get the official PigOS Live & Calamares Installer ISO (`PigOS-x86_64.iso`, `3.3 GB` / `3,443,359,744` bytes):
+Live and installer ISO (`x86_64`, 3.3 GB):
 
-- **Direct ISO Download:** [`PigOS-x86_64.iso`](https://huggingface.co/datasets/Krreeshhh/PigOS/resolve/main/PigOS-x86_64.iso?download=true)
-- **GitHub Release & Checksums:** [v2026.12.27 Release](https://github.com/krreeshhh/PigOS/releases/tag/v2026.12.27) ([`SHA256SUMS.txt`](https://github.com/krreeshhh/PigOS/releases/download/v2026.12.27/SHA256SUMS.txt))
-- **Hugging Face Mirror:** https://huggingface.co/datasets/Krreeshhh/PigOS
+- **ISO:** [PigOS-x86_64.iso](https://huggingface.co/datasets/Krreeshhh/PigOS/resolve/main/PigOS-x86_64.iso?download=true)
+- **Release & SHA-256:** [v2026.12.27](https://github.com/krreeshhh/PigOS/releases/tag/v2026.12.27) ([SHA256SUMS.txt](https://github.com/krreeshhh/PigOS/releases/download/v2026.12.27/SHA256SUMS.txt))
 
 ```bash
-# Download and verify integrity before flashing
 curl -L -o PigOS-x86_64.iso "https://huggingface.co/datasets/Krreeshhh/PigOS/resolve/main/PigOS-x86_64.iso?download=true"
 curl -LO "https://github.com/krreeshhh/PigOS/releases/download/v2026.12.27/SHA256SUMS.txt"
 sha256sum -c SHA256SUMS.txt
-```
-
-```text
-SHA256 (PigOS-x86_64.iso) = 6101ed36e197990b0ba36cbb819e2e0222dbb72a392c1fd49e87def62db6c538
 ```
 
 ---
