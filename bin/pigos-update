@@ -226,8 +226,8 @@ reload_desktop_session() {
                 sleep 0.2
                 pkill -x qs 2>/dev/null || true
                 for _ in {1..20}; do pgrep -x qs >/dev/null || break; sleep 0.05; done
-                if command -v hyprctl >/dev/null 2>&1; then
-                    hyprctl dispatch exec "qs -p $HOME/.config/quickshell/pigos" >/dev/null 2>&1 || true
+                if command -v systemd-run >/dev/null 2>&1; then
+                    systemd-run --user --unit="pigos-quickshell-$(date +%s)" qs -p "$HOME/.config/quickshell/pigos" >/dev/null 2>&1 || true
                 else
                     nohup qs -p "$HOME/.config/quickshell/pigos" >/dev/null 2>&1 &
                 fi
