@@ -123,7 +123,7 @@ install_package_list() {
     local helper_flags=("--needed" "--noconfirm")
 
     if [[ "$AUR_HELPER" == "yay" ]]; then
-        helper_flags+=("--noprovides" "--sudoloop" "--answerdiff" "None" "--answerclean" "None" "--answeredit" "None" "--answerupgrade" "None")
+        helper_flags+=("--provides=false" "--sudoloop" "--answerdiff" "None" "--answerclean" "None" "--answeredit" "None" "--answerupgrade" "None")
     elif [[ "$AUR_HELPER" == "paru" ]]; then
         helper_flags+=("--skipreview")
     fi
