@@ -349,6 +349,17 @@ run_apply() {
     if [ "$RELOAD_SHELL" = "true" ]; then
         if systemctl --user is-active -q quickshell.service 2>/dev/null; then
             (sleep 0.2 && systemctl --user restart quickshell.service 2>/dev/null || true) &
+        elif command -v qs >/dev/null 2>&1; then
+            (
+                sleep 0.2
+                pkill -x qs 2>/dev/null || true
+                for _ in {1..20}; do pgrep -x qs >/dev/null || break; sleep 0.05; done
+                if command -v hyprctl >/dev/null 2>&1; then
+                    hyprctl dispatch exec "qs -p $HOME/.config/quickshell/pigos" >/dev/null 2>&1 || true
+                else
+                    nohup qs -p "$HOME/.config/quickshell/pigos" >/dev/null 2>&1 &
+                fi
+            ) &
         fi
     fi
 
