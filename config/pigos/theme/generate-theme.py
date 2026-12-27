@@ -1502,12 +1502,15 @@ gtk-decoration-layout = :close
     sec_c = f"38;2;{hex_to_rgb_str(palette['secondary']).replace(',', ';')}"
     out_c = f"38;2;{hex_to_rgb_str(palette['outline']).replace(',', ';')}"
 
-    ff_logo_path = os.path.expanduser("~/.local/share/icons/hicolor/256x256/apps/pigos-logo.png")
+    ff_logo_path = os.path.expanduser("~/.config/fastfetch/pigos.txt")
     if os.path.isfile(ff_logo_path):
         ff_logo = {
-            "type": "kitty",
+            "type": "file",
             "source": ff_logo_path,
-            "width": 28,
+            "color": {
+                "1": pri_c,
+                "2": sec_c
+            },
             "padding": {
                 "top": 1,
                 "right": 3
