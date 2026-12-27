@@ -1,6 +1,6 @@
 ---
 name: pigos
-description: "Complete PigOS architecture, repository topology, config/app compatibility rules, updater workflow, and safe GitHub push and ISO release checklist. Activate before modifying PigOS configs, scripts, updater, ISO, or pushing changes to GitHub."
+description: "Complete PigOS architecture, repository topology, config/app compatibility rules, updater workflow, global bug/crash GitHub issue filing, and safe GitHub push and ISO release checklist. Activate before modifying PigOS configs, scripts, updater, ISO, pushing changes, or filing global PigOS bugs/crashes."
 ---
 
 # PigOS Project & Safe Release Skill
@@ -155,3 +155,53 @@ git push origin main
    gh release upload latest ISO/out/PigOS-x86_64.iso.sha256 ISO/out/SHA256SUMS.txt --repo krreeshhh/PigOS --clobber
    ```
    Update release notes if the checksum changed, keeping release text concise and free of AI filler.
+
+---
+
+## 6. Reporting Global Bugs & Crashes to GitHub (`krreeshhh/PigOS`)
+
+When the user encounters a bug, broken hardware rule, missing package/service, installer error, or application/system crash (`systemd-coredump` / `~/.local/state/crashes/`) that affects PigOS **globally** (not just a personal local tweak), file an issue on the public **`krreeshhh/PigOS`** repository.
+
+### Workflow
+1. **Diagnose & Verify Scope:**
+   - For crashes, follow the `diagnose-crash` skill (`coredumpctl info`, `~/.local/state/crashes/`, `journalctl`).
+   - Confirm the issue stems from PigOS configs, scripts, packages, services, or ISO defaults rather than a personal local edit.
+2. **Check Existing Issues (No Duplicates):**
+   ```bash
+   gh issue list --repo krreeshhh/PigOS --state all --search "<keywords>"
+   ```
+   - If an open issue already tracks the exact problem, add new logs/findings with `gh issue comment <num> --repo krreeshhh/PigOS` instead of opening a duplicate.
+3. **Sanitize Diagnostic Data Before Posting:**
+   - **Never** include passwords, tokens (`~/.config/gh/`, HF tokens, `ia.ini`), personal usernames/hostnames if sensitive, MAC addresses, serial numbers, or private file contents.
+   - Normalize `/home/<username>` paths to `~`.
+4. **Create the Issue on `krreeshhh/PigOS`:**
+   - Always file public PigOS bugs/crashes on **`krreeshhh/PigOS`** (never on private `krreeshhh/PigOS-ISO` unless tracking private ISO build internals).
+   - Include: commit (`~/.local/state/pigos/installed_commit` or `/etc/pigos-commit`), kernel (`uname -r`), GPU/hardware summary (`lspci -nn`), package version (`pacman -Q <pkg>`), exact reproduction steps, and sanitized logs/`hyprctl configerrors`/backtrace.
+   ````bash
+   gh issue create --repo krreeshhh/PigOS \
+     --title "[Bug|Crash] Concise summary of the global issue" \
+     --body "$(cat <<'EOF'
+   ### Summary
+   <What failed globally and how to reproduce it>
+
+   ### System Info
+   - PigOS commit: `<short-sha>`
+   - Kernel: `<uname -r>`
+   - Package(s): `<pacman -Q ...>`
+   - Hardware: `<CPU / GPU / relevant device>`
+
+   ### Logs / Backtrace
+   ```text
+   <sanitized error output or stack trace>
+   ```
+
+   ### Root Cause & Proposed Fix
+   <Diagnosed cause or linked fix commit if already patched>
+   EOF
+   )"
+   ````
+5. **If Also Patched Immediately:**
+   - Apply and validate the fix across host, `PigOS-Dotfiles`, and `PigOS-ISO` using Section 3 & Section 4, push to `main`, and comment/close the GitHub issue referencing the fix commit:
+     ```bash
+     gh issue close <num> --repo krreeshhh/PigOS --comment "Fixed globally in commit <short-sha> (available via pigos-update)."
+     ```
