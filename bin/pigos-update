@@ -1,0 +1,368 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# pigos-update - PigOS Configuration & System Updater
+# Tracks https://github.com/krreeshhh/PigOS and applies updates safely.
+# ==============================================================================
+set -euo pipefail
+
+REPO_URL="${PIGOS_REPO_URL:-https://github.com/krreeshhh/PigOS.git}"
+REPO_SLUG="${PIGOS_REPO_SLUG:-krreeshhh/PigOS}"
+BRANCH="${PIGOS_BRANCH:-main}"
+CACHE_DIR="${PIGOS_CACHE_DIR:-$HOME/.local/share/PigOS}"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/pigos"
+STATE_FILE="$STATE_DIR/installed_commit"
+
+MODE="apply"
+JSON_OUT="false"
+NOTIFY_NEW="false"
+FORCE_SYNC="false"
+RELOAD_SHELL="true"
+WITH_SYSTEM="auto"
+
+usage() {
+    cat <<EOF
+Usage: pigos-update [OPTIONS]
+
+Options:
+  --check           Check whether a newer commit exists on ${REPO_SLUG} (${BRANCH})
+  --apply           Pull latest changes and sync PigOS configs/scripts (default)
+  --json            Emit JSON output (for --check)
+  --notify-new      Send a desktop notification once if --check finds a new commit
+  --force           Apply sync even if local and remote commit hashes match
+  --with-system     Always sync /etc, GRUB/SDDM themes, and missing runtime packages
+  --user-only       Only update user configs, binaries, and Quickshell (no sudo)
+  --no-reload       Do not call Quickshell.reload / quickshell restart after apply
+  --init-commit SHA Record SHA as the currently installed PigOS commit
+  -h, --help        Show this help message
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --check) MODE="check"; shift ;;
+        --apply) MODE="apply"; shift ;;
+        --json) JSON_OUT="true"; shift ;;
+        --notify-new) NOTIFY_NEW="true"; shift ;;
+        --force) FORCE_SYNC="true"; shift ;;
+        --with-system) WITH_SYSTEM="true"; shift ;;
+        --user-only) WITH_SYSTEM="false"; shift ;;
+        --no-reload) RELOAD_SHELL="false"; shift ;;
+        --init-commit)
+            mkdir -p "$STATE_DIR"
+            printf '%s\n' "${2:-}" > "$STATE_FILE"
+            exit 0
+            ;;
+        -h|--help) usage; exit 0 ;;
+        *) echo "Unknown option: $1" >&2; usage; exit 1 ;;
+    esac
+done
+
+get_local_commit() {
+    if [ -s "$STATE_FILE" ]; then
+        head -n1 "$STATE_FILE" | tr -d '[:space:]'
+    elif [ -s /etc/pigos-commit ]; then
+        head -n1 /etc/pigos-commit | tr -d '[:space:]'
+    elif [ -d "$CACHE_DIR/.git" ]; then
+        git -C "$CACHE_DIR" rev-parse HEAD 2>/dev/null || true
+    elif [ -d "$HOME/PigOS-Dotfiles/.git" ]; then
+        git -C "$HOME/PigOS-Dotfiles" rev-parse HEAD 2>/dev/null || true
+    fi
+}
+
+get_remote_info() {
+    local remote_line remote_sha summary=""
+    remote_line="$(timeout 10 git ls-remote "$REPO_URL" "refs/heads/$BRANCH" 2>/dev/null | head -n1 || true)"
+    remote_sha="$(printf '%s' "$remote_line" | awk '{print $1}')"
+    if [ -n "$remote_sha" ] && command -v curl >/dev/null 2>&1; then
+        summary="$(curl -fsSL --max-time 4 "https://api.github.com/repos/${REPO_SLUG}/commits/${BRANCH}" 2>/dev/null | \
+            python3 -c 'import json,sys; d=json.load(sys.stdin); print((d.get("commit",{}).get("message","").splitlines() or [""])[0][:80])' 2>/dev/null || true)"
+    fi
+    printf '%s\n%s\n' "$remote_sha" "$summary"
+}
+
+run_check() {
+    local local_sha remote_sha summary offline="false" available="false"
+    local_sha="$(get_local_commit || true)"
+    mapfile -t rinfo < <(get_remote_info)
+    remote_sha="${rinfo[0]:-}"
+    summary="${rinfo[1]:-}"
+
+    if [ -z "$remote_sha" ]; then
+        offline="true"
+    elif [ -z "$local_sha" ] || [ "$remote_sha" != "$local_sha" ]; then
+        available="true"
+    fi
+
+    if [ "$NOTIFY_NEW" = "true" ] && [ "$available" = "true" ] && [ -n "$remote_sha" ]; then
+        local last_notified=""
+        [ -s "$STATE_DIR/last_notified_commit" ] && last_notified="$(head -n1 "$STATE_DIR/last_notified_commit" | tr -d '[:space:]')"
+        if [ "$last_notified" != "$remote_sha" ]; then
+            mkdir -p "$STATE_DIR"
+            printf '%s\n' "$remote_sha" > "$STATE_DIR/last_notified_commit"
+            if command -v notify-send >/dev/null 2>&1; then
+                local msg_body
+                msg_body="${summary:+$summary - }Click Update next to Reload in the right sidebar to apply."
+                notify-send -a "PigOS Updater" -u normal -i "system-software-update" \
+                    "PigOS Update Available (${remote_sha:0:7})" "$msg_body" 2>/dev/null || true
+            fi
+        fi
+    fi
+
+    if [ "$JSON_OUT" = "true" ]; then
+        python3 - "$local_sha" "$remote_sha" "$summary" "$available" "$offline" <<'PY'
+import json, sys
+local_sha, remote_sha, summary, avail, offline = sys.argv[1:6]
+print(json.dumps({
+    "updateAvailable": avail == "true",
+    "offline": offline == "true",
+    "localCommit": local_sha[:7] if local_sha else "",
+    "remoteCommit": remote_sha[:7] if remote_sha else "",
+    "remoteCommitFull": remote_sha,
+    "summary": summary,
+}))
+PY
+    else
+        if [ "$offline" = "true" ]; then
+            echo "Offline: could not reach $REPO_URL"
+        elif [ "$available" = "true" ]; then
+            echo "Update available: ${local_sha:0:7} -> ${remote_sha:0:7}${summary:+ ($summary)}"
+        else
+            echo "PigOS is up to date (${local_sha:0:7})."
+        fi
+    fi
+}
+
+sync_repo_cache() {
+    mkdir -p "$(dirname "$CACHE_DIR")"
+    if [ -d "$CACHE_DIR/.git" ]; then
+        git -C "$CACHE_DIR" remote set-url origin "$REPO_URL"
+        git -C "$CACHE_DIR" fetch --depth=1 origin "$BRANCH"
+        git -C "$CACHE_DIR" reset --hard FETCH_HEAD >/dev/null
+    else
+        rm -rf "$CACHE_DIR"
+        git clone --depth=1 --branch "$BRANCH" "$REPO_URL" "$CACHE_DIR"
+    fi
+}
+
+merge_pigos_config_json() {
+    local upstream_cfg="$1"
+    local user_cfg="$2"
+    python3 - "$upstream_cfg" "$user_cfg" <<'PY'
+import json, os, shutil, sys
+
+src, dst = sys.argv[1], sys.argv[2]
+if not os.path.isfile(src):
+    sys.exit(0)
+if not os.path.isfile(dst):
+    shutil.copy2(src, dst)
+    sys.exit(0)
+
+def merge_missing(defaults, current):
+    if not isinstance(defaults, dict) or not isinstance(current, dict):
+        return current
+    merged = dict(current)
+    for k, v in defaults.items():
+        if k not in merged:
+            merged[k] = v
+        elif isinstance(v, dict) and isinstance(merged[k], dict):
+            merged[k] = merge_missing(v, merged[k])
+    return merged
+
+try:
+    with open(src, "r", encoding="utf-8") as f:
+        defaults = json.load(f)
+    with open(dst, "r", encoding="utf-8") as f:
+        current = json.load(f)
+    merged = merge_missing(defaults, current)
+    with open(dst, "w", encoding="utf-8") as f:
+        json.dump(merged, f, indent=4)
+        f.write("\n")
+except Exception:
+    pass
+PY
+}
+
+needs_system_sync() {
+    [ "$WITH_SYSTEM" = "true" ] && return 0
+    [ "$WITH_SYSTEM" = "false" ] && return 1
+
+    # Check if uinput preload, grub theme, or runtime packages are out of sync
+    if [ -f "$CACHE_DIR/system/etc/modules-load.d/uinput.conf" ] && [ ! -f /etc/modules-load.d/uinput.conf ]; then
+        return 0
+    fi
+    if ! id -nG "$USER" 2>/dev/null | grep -qw input; then
+        return 0
+    fi
+    if [ -f "$CACHE_DIR/assets/themes/grub/pigos/theme.txt" ] && [ -d /boot/grub/themes/pigos ]; then
+        if ! cmp -s "$CACHE_DIR/assets/themes/grub/pigos/theme.txt" /boot/grub/themes/pigos/theme.txt || \
+           ! cmp -s "$CACHE_DIR/assets/themes/grub/pigos/logo.png" /boot/grub/themes/pigos/logo.png; then
+            return 0
+        fi
+    fi
+    if [ -f "$CACHE_DIR/packages/pacman-runtime.txt" ]; then
+        while IFS= read -r pkg; do
+            [[ -z "$pkg" || "$pkg" =~ ^[[:space:]]*# ]] && continue
+            if ! pacman -Q "$pkg" >/dev/null 2>&1; then
+                return 0
+            fi
+        done < "$CACHE_DIR/packages/pacman-runtime.txt"
+    fi
+    return 1
+}
+
+run_sudo_cmd() {
+    export SUDO_ASKPASS="${SUDO_ASKPASS:-$HOME/.local/bin/mechanic-askpass}"
+    if sudo -n true 2>/dev/null; then
+        sudo "$@"
+    elif [ -x "$SUDO_ASKPASS" ]; then
+        sudo -A "$@"
+    else
+        sudo "$@"
+    fi
+}
+
+sync_system_layer() {
+    echo "[pigos-update] Syncing system themes, rules, and missing packages..."
+    local missing_pkgs=()
+    if [ -f "$CACHE_DIR/packages/pacman-runtime.txt" ]; then
+        while IFS= read -r pkg; do
+            [[ -z "$pkg" || "$pkg" =~ ^[[:space:]]*# ]] && continue
+            pacman -Q "$pkg" >/dev/null 2>&1 || missing_pkgs+=("$pkg")
+        done < "$CACHE_DIR/packages/pacman-runtime.txt"
+    fi
+    if [ "${#missing_pkgs[@]}" -gt 0 ]; then
+        run_sudo_cmd pacman -S --needed --noconfirm "${missing_pkgs[@]}" || true
+    fi
+
+    if [ -f "$CACHE_DIR/system/etc/modules-load.d/uinput.conf" ]; then
+        run_sudo_cmd mkdir -p /etc/modules-load.d
+        run_sudo_cmd cp -f "$CACHE_DIR/system/etc/modules-load.d/uinput.conf" /etc/modules-load.d/uinput.conf
+        run_sudo_cmd modprobe uinput 2>/dev/null || true
+        run_sudo_cmd udevadm trigger --subsystem-match=misc --sysname-match=uinput 2>/dev/null || true
+    fi
+    if [ -n "${USER:-}" ]; then
+        run_sudo_cmd usermod -aG input "$USER" 2>/dev/null || true
+    fi
+    run_sudo_cmd systemctl --global enable ydotool.service 2>/dev/null || true
+    systemctl --user enable --now ydotool.service 2>/dev/null || true
+
+    if [ -d "$CACHE_DIR/assets/themes/grub/pigos" ]; then
+        if [ -d /usr/share/grub/themes ]; then
+            run_sudo_cmd rm -rf /usr/share/grub/themes/pigos
+            run_sudo_cmd cp -a "$CACHE_DIR/assets/themes/grub/pigos" /usr/share/grub/themes/pigos
+        fi
+        if [ -d /boot/grub/themes ]; then
+            run_sudo_cmd rm -rf /boot/grub/themes/pigos
+            run_sudo_cmd cp -a "$CACHE_DIR/assets/themes/grub/pigos" /boot/grub/themes/pigos
+        fi
+    fi
+}
+
+run_apply() {
+    local local_sha remote_sha
+    local_sha="$(get_local_commit || true)"
+    sync_repo_cache
+    remote_sha="$(git -C "$CACHE_DIR" rev-parse HEAD)"
+
+    if [ "$FORCE_SYNC" != "true" ] && [ -n "$local_sha" ] && [ "$local_sha" = "$remote_sha" ]; then
+        echo "[pigos-update] Already at latest commit (${remote_sha:0:7}). Use --force to resync."
+        return 0
+    fi
+
+    echo "[pigos-update] Applying PigOS update (${local_sha:0:7} -> ${remote_sha:0:7})..."
+    mkdir -p "$HOME/.config" "$HOME/.local/bin" "$HOME/.local/share/applications" "$HOME/.local/share/icons" "$HOME/.wallpaper" "$STATE_DIR"
+
+    local config_dirs=("hypr" "quickshell" "dunst" "ghostty" "yazi" "clipse" "gtk-3.0" "gtk-4.0" "environment.d" "herdr" "matugen" "wireplumber" "autostart")
+    for d in "${config_dirs[@]}"; do
+        if [ -d "$CACHE_DIR/config/$d" ]; then
+            mkdir -p "$HOME/.config/$d"
+            if command -v rsync >/dev/null 2>&1; then
+                rsync -a --delete "$CACHE_DIR/config/$d/" "$HOME/.config/$d/"
+            else
+                cp -rf --remove-destination "$CACHE_DIR/config/$d/." "$HOME/.config/$d/"
+            fi
+        fi
+    done
+
+    if [ -d "$CACHE_DIR/config/pigos" ]; then
+        mkdir -p "$HOME/.config/pigos"
+        if command -v rsync >/dev/null 2>&1; then
+            rsync -a --exclude='config.json' "$CACHE_DIR/config/pigos/" "$HOME/.config/pigos/"
+        else
+            for item in "$CACHE_DIR/config/pigos/"*; do
+                [ "$(basename "$item")" = "config.json" ] && continue
+                cp -rf "$item" "$HOME/.config/pigos/"
+            done
+        fi
+        merge_pigos_config_json "$CACHE_DIR/config/pigos/config.json" "$HOME/.config/pigos/config.json"
+    fi
+
+    ln -sfn pigos "$HOME/.config/PigOS" 2>/dev/null || true
+    ln -sf "$HOME/.config/quickshell/qs/Commons" "$HOME/.config/quickshell/Commons" 2>/dev/null || true
+    ln -sf "$HOME/.config/quickshell/qs/Ui" "$HOME/.config/quickshell/Ui" 2>/dev/null || true
+
+    if [ -d "$CACHE_DIR/config/systemd/user" ]; then
+        mkdir -p "$HOME/.config/systemd/user"
+        cp -rf --remove-destination "$CACHE_DIR/config/systemd/user/." "$HOME/.config/systemd/user/"
+    fi
+    [ -f "$CACHE_DIR/config/kdeglobals" ] && cp -f "$CACHE_DIR/config/kdeglobals" "$HOME/.config/kdeglobals"
+    [ -f "$CACHE_DIR/config/mimeapps.list" ] && cp -f "$CACHE_DIR/config/mimeapps.list" "$HOME/.config/mimeapps.list"
+
+    if [ -d "$CACHE_DIR/bin" ]; then
+        cp -rf "$CACHE_DIR/bin/." "$HOME/.local/bin/"
+        chmod +x "$HOME/.local/bin/"* 2>/dev/null || true
+    fi
+    if [ -d "$CACHE_DIR/home/.agents" ]; then
+        mkdir -p "$HOME/.agents"
+        cp -rf "$CACHE_DIR/home/.agents/." "$HOME/.agents/"
+    fi
+    if [ -d "$CACHE_DIR/assets/wallpapers" ]; then
+        cp -rn "$CACHE_DIR/assets/wallpapers/." "$HOME/.wallpaper/" 2>/dev/null || true
+    fi
+    if [ -d "$CACHE_DIR/assets/share/applications" ]; then
+        cp -rf "$CACHE_DIR/assets/share/applications/." "$HOME/.local/share/applications/"
+    fi
+    if [ -d "$CACHE_DIR/assets/share/icons" ]; then
+        cp -rf "$CACHE_DIR/assets/share/icons/." "$HOME/.local/share/icons/"
+    fi
+
+    # Resolve __HOME__ placeholders & executable bits
+    find "$HOME/.config" "$HOME/.local" -type f \
+        \( -name "*.qml" -o -name "*.json" -o -name "*.conf" -o -name "*.lua" -o -name "*.service" -o -name "*.sh" -o -name "*.py" -o -name "*.desktop" -o -name "current" \) \
+        -exec sed -i -e "s|__HOME__|${HOME}|g" {} + 2>/dev/null || true
+    chmod +x "$HOME/.config/hypr/scripts/"* 2>/dev/null || true
+    chmod +x "$HOME/.config/PigOS/wallpaper/"*.sh "$HOME/.config/PigOS/wallpaper/"*.py 2>/dev/null || true
+    chmod +x "$HOME/.config/PigOS/theme/"*.sh "$HOME/.config/PigOS/theme/"*.py 2>/dev/null || true
+    chmod +x "$HOME/.config/PigOS/launcher/"*.sh "$HOME/.config/PigOS/launcher/"*.py 2>/dev/null || true
+    chmod +x "$HOME/.config/quickshell/"*.sh "$HOME/.config/quickshell/scripts/"* 2>/dev/null || true
+
+    if needs_system_sync; then
+        sync_system_layer
+    fi
+
+    printf '%s\n' "$remote_sha" > "$STATE_FILE"
+    printf '%s\n' "$remote_sha" > "$STATE_DIR/last_notified_commit"
+
+    systemctl --user daemon-reload 2>/dev/null || true
+    command -v hyprctl >/dev/null 2>&1 && hyprctl reload >/dev/null 2>&1 || true
+
+    if [ "$RELOAD_SHELL" = "true" ]; then
+        if systemctl --user is-active -q quickshell.service 2>/dev/null; then
+            (sleep 0.2 && systemctl --user restart quickshell.service 2>/dev/null || true) &
+        fi
+    fi
+
+    local short_sha summary
+    short_sha="${remote_sha:0:7}"
+    summary="$(git -C "$CACHE_DIR" log -1 --format=%s 2>/dev/null || true)"
+    echo "[pigos-update] Updated successfully to ${short_sha}${summary:+ ($summary)}."
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send -a "PigOS Updater" -i "system-software-update" \
+            "PigOS Updated (${short_sha})" "${summary:-Configurations and shell synced.}" 2>/dev/null || true
+    fi
+}
+
+case "$MODE" in
+    check) run_check ;;
+    apply) run_apply ;;
+esac

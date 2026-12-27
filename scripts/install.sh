@@ -1051,6 +1051,10 @@ deploy_pigos() {
         cp -r "$PIGOS_DIR/bin/"* "$HOME/.local/bin/" 2>/dev/null || true
         chmod +x "$HOME/.local/bin/"* 2>/dev/null || true
     fi
+    if [ -d "$PIGOS_DIR/.git" ]; then
+        mkdir -p "$HOME/.local/state/pigos"
+        git -C "$PIGOS_DIR" rev-parse HEAD > "$HOME/.local/state/pigos/installed_commit" 2>/dev/null || true
+    fi
 
     # Deploy system-wide binaries
     if [ -f "$PIGOS_DIR/bin/patch-hyprland-blur" ]; then

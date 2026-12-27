@@ -258,6 +258,31 @@ Item {
                 }
             }
             QuickToggleButton {
+                toggled: PigosUpdates.updateAvailable || PigosUpdates.updating
+                buttonIcon: PigosUpdates.updating ? "sync" : (PigosUpdates.updateAvailable ? "system_update_alt" : "update")
+                onClicked: {
+                    if (PigosUpdates.updateAvailable && !PigosUpdates.updating) {
+                        PigosUpdates.applyUpdate(false);
+                    } else if (!PigosUpdates.checking && !PigosUpdates.updating) {
+                        PigosUpdates.check(true);
+                    }
+                }
+                altAction: () => {
+                    if (!PigosUpdates.updating) {
+                        PigosUpdates.applyUpdate(true);
+                    }
+                }
+                StyledToolTip {
+                    text: PigosUpdates.updating
+                        ? Translation.tr("Updating PigOS...")
+                        : (PigosUpdates.updateAvailable
+                            ? Translation.tr("PigOS update available (%1)\nLMB to apply update\nRMB to force resync").arg(PigosUpdates.summary || PigosUpdates.remoteCommit)
+                            : (PigosUpdates.checking
+                                ? Translation.tr("Checking for PigOS updates...")
+                                : Translation.tr("PigOS up to date (%1)\nLMB to check for updates\nRMB to force resync").arg(PigosUpdates.localCommit || "main")))
+                }
+            }
+            QuickToggleButton {
                 toggled: false
                 buttonIcon: "restart_alt"
                 onClicked: {
