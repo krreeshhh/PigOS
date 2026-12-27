@@ -13,3 +13,4 @@ yay-bin
 otf-space-grotesk
 ttf-readex-pro
 ttf-rubik-vf
+ttf-openmono-nerd
