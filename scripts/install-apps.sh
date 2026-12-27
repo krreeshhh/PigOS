@@ -55,6 +55,8 @@ ensure_sudo() {
     (while true; do sudo -n true; sleep 45; kill -0 "$$" 2>/dev/null || exit; done) &
     SUDO_KEEPALIVE_PID=$!
     trap 'kill -9 "$SUDO_KEEPALIVE_PID" 2>/dev/null || true' EXIT
+    log_info "Syncing Arch package databases..."
+    sudo pacman -Sy --noconfirm >/dev/null || true
 }
 
 # ------------------------------------------------------------------------------
@@ -121,7 +123,7 @@ install_package_list() {
     local helper_flags=("--needed" "--noconfirm")
 
     if [[ "$AUR_HELPER" == "yay" ]]; then
-        helper_flags+=("--answerdiff" "None" "--answerclean" "None" "--answeredit" "None" "--answerupgrade" "None")
+        helper_flags+=("--noprovides" "--sudoloop" "--answerdiff" "None" "--answerclean" "None" "--answeredit" "None" "--answerupgrade" "None")
     elif [[ "$AUR_HELPER" == "paru" ]]; then
         helper_flags+=("--skipreview")
     fi
