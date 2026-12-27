@@ -642,12 +642,24 @@ install_and_configure_drivers() {
 
         # GRUB Parameters (if GRUB is used)
         if [ "$BOOTLOADER_TYPE" = "GRUB" ] && [ -f /etc/default/grub ]; then
+            local grub_changed="false"
+            if grep -q "acpi_backlight=nvidia_wmi_ec" /etc/default/grub; then
+                log_substep "Replacing acpi_backlight=nvidia_wmi_ec with acpi_backlight=native in /etc/default/grub..."
+                sudo sed -i 's/acpi_backlight=nvidia_wmi_ec/acpi_backlight=native/g' /etc/default/grub
+                grub_changed="true"
+            fi
+            if [ "$HAS_AMD_GPU" = "false" ] && [ "$HAS_INTEL_GPU" = "false" ] && ! grep -q "acpi_backlight=" /etc/default/grub; then
+                log_substep "Adding acpi_backlight=native for dGPU-only NVIDIA native backlight (nvidia_0)..."
+                sudo sed -i 's|^GRUB_CMDLINE_LINUX_DEFAULT="\(.*\)"|GRUB_CMDLINE_LINUX_DEFAULT="\1 acpi_backlight=native"|' /etc/default/grub
+                grub_changed="true"
+            fi
             if ! grep -q "modprobe.blacklist=nouveau" /etc/default/grub; then
                 log_substep "Adding NVIDIA S0ix, modeset, and nouveau blacklist parameters to /etc/default/grub..."
-                sudo sed -i 's|GRUB_CMDLINE_LINUX_DEFAULT="\(.*\)"|GRUB_CMDLINE_LINUX_DEFAULT="\1 nvidia-drm.modeset=1 nvidia-drm.fbdev=1 modprobe.blacklist=nouveau nvidia.NVreg_EnableS0ixPowerManagement=1 nvidia.NVreg_PreserveVideoMemoryAllocations=1 nvidia.NVreg_TemporaryFilePath=/var/tmp"|' /etc/default/grub
-                if command -v grub-mkconfig >/dev/null 2>&1; then
-                    sudo grub-mkconfig -o /boot/grub/grub.cfg 2>/dev/null || true
-                fi
+                sudo sed -i 's|^GRUB_CMDLINE_LINUX_DEFAULT="\(.*\)"|GRUB_CMDLINE_LINUX_DEFAULT="\1 nvidia-drm.modeset=1 nvidia-drm.fbdev=1 modprobe.blacklist=nouveau nvidia.NVreg_EnableS0ixPowerManagement=1 nvidia.NVreg_PreserveVideoMemoryAllocations=1 nvidia.NVreg_TemporaryFilePath=/var/tmp"|' /etc/default/grub
+                grub_changed="true"
+            fi
+            if [ "$grub_changed" = "true" ] && command -v grub-mkconfig >/dev/null 2>&1; then
+                sudo grub-mkconfig -o /boot/grub/grub.cfg 2>/dev/null || true
             fi
         fi
 
@@ -668,7 +680,11 @@ install_and_configure_drivers() {
         if [ -f /etc/mkinitcpio.conf ]; then
             if ! grep -q "nvidia nvidia_modeset" /etc/mkinitcpio.conf; then
                 log_substep "Adding NVIDIA early KMS modules to /etc/mkinitcpio.conf..."
-                sudo sed -i 's/^MODULES=(\(.*\))/MODULES=(\1 nvidia nvidia_modeset nvidia_uvm nvidia_drm)/' /etc/mkinitcpio.conf
+                if grep -q '^MODULES=()' /etc/mkinitcpio.conf; then
+                    sudo sed -i 's/^MODULES=()/MODULES=(nvidia nvidia_modeset nvidia_uvm nvidia_drm)/' /etc/mkinitcpio.conf
+                else
+                    sudo sed -i 's/^MODULES=(\(.*\))/MODULES=(\1 nvidia nvidia_modeset nvidia_uvm nvidia_drm)/' /etc/mkinitcpio.conf
+                fi
                 command -v mkinitcpio >/dev/null 2>&1 && sudo mkinitcpio -P || true
             fi
         fi

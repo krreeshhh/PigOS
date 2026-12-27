@@ -321,9 +321,154 @@ except Exception:
 PY
 }
 
+has_nvidia_gpu() {
+    command -v lspci >/dev/null 2>&1 || return 1
+    lspci -nn 2>/dev/null | grep -iE 'vga|3d|display' | grep -qiE '\[10de:'
+}
+
+has_nvidia_driver_pkg() {
+    pacman -Q nvidia-open-dkms >/dev/null 2>&1 || \
+    pacman -Q nvidia-dkms >/dev/null 2>&1 || \
+    pacman -Q nvidia-open-lts >/dev/null 2>&1 || \
+    pacman -Q nvidia-lts >/dev/null 2>&1
+}
+
+needs_nvidia_repair() {
+    local virt_type gpu_info has_amd="false" has_intel="false"
+    virt_type="$(systemd-detect-virt 2>/dev/null || echo none)"
+    [ "$virt_type" = "none" ] || return 1
+    has_nvidia_gpu || return 1
+
+    has_nvidia_driver_pkg || return 0
+    if [ -f /etc/mkinitcpio.conf ] && ! grep -q 'nvidia_drm' /etc/mkinitcpio.conf; then
+        return 0
+    fi
+    if [ -f /etc/default/grub ]; then
+        grep -q 'modprobe.blacklist=nouveau' /etc/default/grub || return 0
+        grep -q 'acpi_backlight=nvidia_wmi_ec' /etc/default/grub && return 0
+        gpu_info="$(lspci -nn 2>/dev/null | grep -iE 'vga|3d|display' || true)"
+        echo "$gpu_info" | grep -qiE '\[1002:' && has_amd="true"
+        echo "$gpu_info" | grep -qiE '\[8086:' && has_intel="true"
+        if [ "$has_amd" = "false" ] && [ "$has_intel" = "false" ]; then
+            grep -q 'acpi_backlight=' /etc/default/grub || return 0
+        fi
+    fi
+    if [ -f /etc/modprobe.d/nvidia-backlight.conf ] && grep -q 'NVreg_EnableBacklightHandler' /etc/modprobe.d/nvidia-backlight.conf; then
+        return 0
+    fi
+    return 1
+}
+
+repair_nvidia_stack() {
+    needs_nvidia_repair || return 0
+
+    local gpu_info has_amd="false" has_intel="false" open_ok="false" changed="false"
+    gpu_info="$(lspci -nn 2>/dev/null | grep -iE 'vga|3d|display' || true)"
+    echo "$gpu_info" | grep -qiE '\[1002:' && has_amd="true"
+    echo "$gpu_info" | grep -qiE '\[8086:' && has_intel="true"
+    echo "$gpu_info" | grep -qiE 'RTX|GTX 16|MX[45][0-9]0|T[0-9]{3,4}|Ada|Blackwell|Ampere|Turing' && open_ok="true"
+
+    echo "[pigos-update] Repairing NVIDIA driver and backlight configuration..."
+
+    local nv_pkgs=()
+    if ! has_nvidia_driver_pkg; then
+        pacman -Q dkms >/dev/null 2>&1 || nv_pkgs+=("dkms")
+        if pacman -Q linux-lts >/dev/null 2>&1 && ! pacman -Q linux-lts-headers >/dev/null 2>&1; then
+            nv_pkgs+=("linux-lts-headers")
+        fi
+        if pacman -Q linux >/dev/null 2>&1 && ! pacman -Q linux-headers >/dev/null 2>&1; then
+            nv_pkgs+=("linux-headers")
+        fi
+        if pacman -Q linux-zen >/dev/null 2>&1 && ! pacman -Q linux-zen-headers >/dev/null 2>&1; then
+            nv_pkgs+=("linux-zen-headers")
+        fi
+        if [ "$open_ok" = "true" ]; then
+            nv_pkgs+=("nvidia-open-dkms" "nvidia-utils" "libva-nvidia-driver" "egl-wayland")
+        else
+            nv_pkgs+=("nvidia-dkms" "nvidia-utils" "libva-nvidia-driver" "egl-wayland")
+        fi
+    fi
+
+    if [ "${#nv_pkgs[@]}" -gt 0 ]; then
+        run_sudo_cmd pacman -S --needed --noconfirm "${nv_pkgs[@]}"
+        changed="true"
+    fi
+
+    if has_nvidia_driver_pkg; then
+        run_sudo_cmd systemctl enable nvidia-suspend nvidia-resume nvidia-hibernate 2>/dev/null || true
+
+        local need_mkinitcpio="false" need_grub="false"
+        if [ -f /etc/modprobe.d/nvidia-backlight.conf ] && grep -q 'NVreg_EnableBacklightHandler' /etc/modprobe.d/nvidia-backlight.conf; then
+            run_sudo_cmd rm -f /etc/modprobe.d/nvidia-backlight.conf
+            need_mkinitcpio="true"
+            changed="true"
+        fi
+
+        if [ -f /etc/mkinitcpio.conf ] && ! grep -q 'nvidia_drm' /etc/mkinitcpio.conf; then
+            [ -f /etc/mkinitcpio.conf.bak-pigos-nvidia ] || run_sudo_cmd cp -a /etc/mkinitcpio.conf /etc/mkinitcpio.conf.bak-pigos-nvidia
+            if grep -q '^MODULES=()' /etc/mkinitcpio.conf; then
+                run_sudo_cmd sed -i 's|^MODULES=()|MODULES=(nvidia nvidia_modeset nvidia_uvm nvidia_drm)|' /etc/mkinitcpio.conf
+            else
+                run_sudo_cmd sed -i 's|^MODULES=(\(.*\))|MODULES=(\1 nvidia nvidia_modeset nvidia_uvm nvidia_drm)|' /etc/mkinitcpio.conf
+            fi
+            need_mkinitcpio="true"
+            changed="true"
+        fi
+
+        if [ "$has_amd" = "false" ] && [ "$has_intel" = "false" ] && [ -f /etc/environment ]; then
+            if ! grep -q '^LIBVA_DRIVER_NAME=nvidia$' /etc/environment; then
+                [ -f /etc/environment.bak-pigos-nvidia ] || run_sudo_cmd cp -a /etc/environment /etc/environment.bak-pigos-nvidia
+                run_sudo_cmd bash -c '[ -s /etc/environment ] && [ -n "$(tail -c1 /etc/environment 2>/dev/null)" ] && printf "\n" >> /etc/environment; echo "LIBVA_DRIVER_NAME=nvidia" >> /etc/environment'
+                changed="true"
+            fi
+        fi
+
+        if [ -f /etc/default/grub ]; then
+            local grub_changed="false"
+            if grep -q 'acpi_backlight=nvidia_wmi_ec' /etc/default/grub; then
+                [ -f /etc/default/grub.bak-pigos-nvidia ] || run_sudo_cmd cp -a /etc/default/grub /etc/default/grub.bak-pigos-nvidia
+                run_sudo_cmd sed -i 's/acpi_backlight=nvidia_wmi_ec/acpi_backlight=native/g' /etc/default/grub
+                grub_changed="true"
+            fi
+            if [ "$has_amd" = "false" ] && [ "$has_intel" = "false" ] && ! grep -q 'acpi_backlight=' /etc/default/grub; then
+                [ -f /etc/default/grub.bak-pigos-nvidia ] || run_sudo_cmd cp -a /etc/default/grub /etc/default/grub.bak-pigos-nvidia
+                run_sudo_cmd sed -i 's|^GRUB_CMDLINE_LINUX_DEFAULT="\(.*\)"|GRUB_CMDLINE_LINUX_DEFAULT="\1 acpi_backlight=native"|' /etc/default/grub
+                grub_changed="true"
+            fi
+            if ! grep -q 'modprobe.blacklist=nouveau' /etc/default/grub; then
+                [ -f /etc/default/grub.bak-pigos-nvidia ] || run_sudo_cmd cp -a /etc/default/grub /etc/default/grub.bak-pigos-nvidia
+                run_sudo_cmd sed -i 's|^GRUB_CMDLINE_LINUX_DEFAULT="\(.*\)"|GRUB_CMDLINE_LINUX_DEFAULT="\1 nvidia-drm.modeset=1 nvidia-drm.fbdev=1 modprobe.blacklist=nouveau nvidia.NVreg_EnableS0ixPowerManagement=1 nvidia.NVreg_PreserveVideoMemoryAllocations=1 nvidia.NVreg_TemporaryFilePath=/var/tmp"|' /etc/default/grub
+                grub_changed="true"
+            fi
+            if [ "$grub_changed" = "true" ]; then
+                need_grub="true"
+                changed="true"
+            fi
+        fi
+
+        if [ "$need_mkinitcpio" = "true" ] && command -v mkinitcpio >/dev/null 2>&1; then
+            run_sudo_cmd mkinitcpio -P
+        fi
+        if [ "$need_grub" = "true" ] && [ -d /boot/grub ] && command -v grub-mkconfig >/dev/null 2>&1; then
+            run_sudo_cmd grub-mkconfig -o /boot/grub/grub.cfg
+            run_sudo_cmd sed -i "s/'PigOS Linux'/'PigOS'/g; s/for PigOS Linux/for PigOS/g; s/submenu 'Advanced options for PigOS' /submenu 'Advanced options for PigOS' --class advanced /g; s/menuentry 'UEFI Firmware Settings' /menuentry 'UEFI Firmware Settings' --class uefi-firmware /g" /boot/grub/grub.cfg 2>/dev/null || true
+        fi
+
+        if [ "$changed" = "true" ] && command -v notify-send >/dev/null 2>&1; then
+            notify-send -a "PigOS Updater" -u normal -i "system-reboot" \
+                "NVIDIA & Backlight Fix Applied" \
+                "Please reboot to activate the NVIDIA driver and native backlight control (nvidia_0)." 2>/dev/null || true
+        fi
+    fi
+}
+
 needs_system_sync() {
     [ "$WITH_SYSTEM" = "true" ] && return 0
     [ "$WITH_SYSTEM" = "false" ] && return 1
+
+    if needs_nvidia_repair; then
+        return 0
+    fi
 
     if [ -f "$CACHE_DIR/system/etc/modules-load.d/uinput.conf" ] && [ ! -f /etc/modules-load.d/uinput.conf ]; then
         return 0
@@ -405,6 +550,8 @@ sync_system_layer() {
             run_sudo_cmd cp -a "$CACHE_DIR/assets/themes/grub/pigos" /boot/grub/themes/pigos
         fi
     fi
+
+    repair_nvidia_stack
 }
 
 run_apply() {
@@ -463,7 +610,11 @@ run_apply() {
     [ -f "$CACHE_DIR/config/kdeglobals" ] && cp -f "$CACHE_DIR/config/kdeglobals" "$HOME/.config/kdeglobals"
     [ -f "$CACHE_DIR/config/mimeapps.list" ] && cp -f "$CACHE_DIR/config/mimeapps.list" "$HOME/.config/mimeapps.list"
 
+    local updater_updated="false"
     if [ -d "$CACHE_DIR/bin" ]; then
+        if [ -f "$CACHE_DIR/bin/pigos-update" ] && [ -f "$HOME/.local/bin/pigos-update" ]; then
+            cmp -s "$CACHE_DIR/bin/pigos-update" "$HOME/.local/bin/pigos-update" || updater_updated="true"
+        fi
         cp -rf "$CACHE_DIR/bin/." "$HOME/.local/bin/"
         chmod +x "$HOME/.local/bin/"* 2>/dev/null || true
     fi
@@ -492,6 +643,14 @@ run_apply() {
 
     printf '%s\n' "$remote_sha" > "$STATE_FILE"
     printf '%s\n' "$remote_sha" > "$STATE_DIR/last_notified_commit"
+
+    if [ "$updater_updated" = "true" ] && [ "${PIGOS_UPDATE_REEXEC:-0}" != "1" ] && [ "$WITH_SYSTEM" != "false" ] && [ -x "$HOME/.local/bin/pigos-update" ]; then
+        echo "[pigos-update] Re-running with updated pigos-update to apply system checks..."
+        local reexec_args=("--apply" "--force")
+        [ "$WITH_SYSTEM" = "true" ] && reexec_args+=("--with-system")
+        [ "$RELOAD_SHELL" = "false" ] && reexec_args+=("--no-reload")
+        exec env PIGOS_UPDATE_REEXEC=1 "$HOME/.local/bin/pigos-update" "${reexec_args[@]}"
+    fi
 
     reload_desktop_session
 
