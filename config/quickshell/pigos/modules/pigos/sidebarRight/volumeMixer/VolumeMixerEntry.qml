@@ -98,7 +98,7 @@ Item {
             StyledSlider {
                 id: slider
                 value: root.node?.audio.volume ?? 0
-                onMoved: root.node.audio.volume = value
+                onMoved: Audio.setSinkVolume(value, root.node)
                 configuration: StyledSlider.Configuration.S
             }
         }

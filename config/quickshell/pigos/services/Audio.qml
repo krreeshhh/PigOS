@@ -19,6 +19,7 @@ Singleton {
     readonly property real volumeCap: (Config.options?.audio?.protection?.maxAllowed ?? 100) / 100
     property string audioTheme: Config.options.sounds.theme
     property real value: sink?.audio.volume ?? 0
+    property real _userSetUntilMs: 0
     
     function friendlyDeviceName(node) {
         return (node.nickname || node.description || Translation.tr("Unknown"));
@@ -58,16 +59,27 @@ Singleton {
         Audio.source.audio.muted = !Audio.source.audio.muted
     }
 
+    function setSinkVolume(newValue, node = Audio.sink) {
+        if (!node?.audio) return;
+        const protectEnabled = Config.options?.audio?.protection?.enable ?? false;
+        const cap = protectEnabled ? Audio.volumeCap : Audio.hardMaxValue;
+        const clamped = Math.max(0, Math.min(cap, newValue));
+        if (node === Audio.sink) {
+            root._userSetUntilMs = Date.now() + 400;
+        }
+        node.audio.volume = clamped;
+    }
+
     function incrementVolume() {
         const currentVolume = Audio.value;
         const step = currentVolume < 0.1 ? 0.01 : 0.02;
-        Audio.sink.audio.volume = Math.min(Audio.volumeCap, Audio.sink.audio.volume + step);
+        root.setSinkVolume(Audio.sink.audio.volume + step, Audio.sink);
     }
     
     function decrementVolume() {
         const currentVolume = Audio.value;
-        const step = currentVolume < 0.1 ? 0.01 : 0.02 || 0.2;
-        Audio.sink.audio.volume -= step;
+        const step = currentVolume < 0.1 ? 0.01 : 0.02;
+        root.setSinkVolume(Audio.sink.audio.volume - step, Audio.sink);
     }
 
     function setDefaultSink(node) {
@@ -103,6 +115,15 @@ Singleton {
             }
             const maxAllowedIncrease = Config.options.audio.protection.maxAllowedIncrease / 100; 
             const maxAllowed = Config.options.audio.protection.maxAllowed / 100;
+
+            if (Date.now() <= root._userSetUntilMs) {
+                if (newVolume > maxAllowed || newVolume > root.hardMaxValue) {
+                    sink.audio.volume = Math.min(lastVolume, maxAllowed);
+                    root.sinkProtectionTriggered(Translation.tr("Exceeded max allowed"));
+                }
+                lastVolume = sink.audio.volume;
+                return;
+            }
 
             if (newVolume - lastVolume > maxAllowedIncrease) {
                 sink.audio.volume = lastVolume;

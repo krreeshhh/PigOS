@@ -66,7 +66,7 @@ Rectangle {
                 value: Audio.sink?.audio?.volume ?? 0
                 onMoved: {
                     if (Audio.sink)
-                        Audio.sink.audio.volume = value
+                        Audio.setSinkVolume(value, Audio.sink)
                 }
             }
         }

@@ -49,6 +49,6 @@ RowLayout {
         Layout.fillWidth: true
         Layout.rightMargin: 10
         value: root.node?.audio.volume ?? 0
-        onMoved: root.node.audio.volume = value
+        onMoved: Audio.setSinkVolume(value, root.node)
     }
 }
