@@ -138,14 +138,14 @@ The default modifier key is `SUPER` (`Mod4`).
 
 ## ⬇ ISO Download
 
-Live and installer ISO (`x86_64`, 3.3 GB):
+Bootable Arch Linux + Hyprland + Quickshell live and installer ISO (`x86_64`, 3.3 GB) with Calamares offline installation, Ghostty, Nautilus, Brave, Fagram, Cine, OpenCode, and auto-detected hardware drivers (including bundled offline NVIDIA `nvidia-open-dkms`). Works on UEFI, BIOS, and Ventoy.
 
 - **ISO:** [PigOS-x86_64.iso](https://huggingface.co/datasets/Krreeshhh/PigOS/resolve/main/PigOS-x86_64.iso?download=true)
-- **Release & SHA-256:** [v2026.12.27](https://github.com/krreeshhh/PigOS/releases/tag/v2026.12.27) ([SHA256SUMS.txt](https://github.com/krreeshhh/PigOS/releases/download/v2026.12.27/SHA256SUMS.txt))
+- **Release & SHA-256:** [GitHub Release](https://github.com/krreeshhh/PigOS/releases/latest) ([SHA256SUMS.txt](https://github.com/krreeshhh/PigOS/releases/download/latest/SHA256SUMS.txt))
 
 ```bash
 curl -L -o PigOS-x86_64.iso "https://huggingface.co/datasets/Krreeshhh/PigOS/resolve/main/PigOS-x86_64.iso?download=true"
-curl -LO "https://github.com/krreeshhh/PigOS/releases/download/v2026.12.27/SHA256SUMS.txt"
+curl -LO "https://github.com/krreeshhh/PigOS/releases/download/latest/SHA256SUMS.txt"
 sha256sum -c SHA256SUMS.txt
 ```
 
