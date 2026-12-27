@@ -20,6 +20,7 @@ Button {
     property bool rippleEnabled: true
     property var downAction // When left clicking (down)
     property var releaseAction // When left clicking (release)
+    property var cancelAction // When press is canceled before release
     property var altAction // When right clicking
     property var middleClickAction // When middle clicking
 
@@ -86,6 +87,7 @@ Button {
         }
         onCanceled: (event) => {
             root.down = false
+            if (root.cancelAction) root.cancelAction();
             if (!root.rippleEnabled) return;
             rippleFadeAnim.restart();
         }

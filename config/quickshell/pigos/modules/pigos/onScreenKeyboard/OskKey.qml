@@ -103,6 +103,14 @@ RippleButton {
         }
 
     }
+    cancelAction: () => {
+        if (root.type == "normal") {
+            Ydotool.release(root.keycode);
+            if (Ydotool.shiftMode == 1) {
+                Ydotool.releaseShiftKeys();
+            }
+        }
+    }
 
     contentItem: StyledText {
         id: keyText

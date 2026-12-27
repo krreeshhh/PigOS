@@ -953,8 +953,20 @@ configure_system_services() {
         sudo systemctl enable "$srv" 2>/dev/null || true
     done
 
+    # Ensure uinput kernel module, permissions, and input group membership for OSK (ydotool)
+    if [ -f "$PIGOS_DIR/system/etc/modules-load.d/uinput.conf" ]; then
+        sudo mkdir -p /etc/modules-load.d
+        sudo cp "$PIGOS_DIR/system/etc/modules-load.d/uinput.conf" /etc/modules-load.d/uinput.conf
+    fi
+    sudo modprobe uinput 2>/dev/null || true
+    sudo udevadm trigger --subsystem-match=misc --sysname-match=uinput 2>/dev/null || true
+    if [ -n "${USER:-}" ]; then
+        sudo usermod -aG input "$USER" 2>/dev/null || true
+    fi
+    sudo systemctl --global enable ydotool.service 2>/dev/null || true
+
     # Universal User Services
-    local user_services=("pipewire.service" "pipewire-pulse.service" "wireplumber.service" "hypr-pip-helper.service" "quickshell.service" "hypridle.service")
+    local user_services=("pipewire.service" "pipewire-pulse.service" "wireplumber.service" "hypr-pip-helper.service" "quickshell.service" "hypridle.service" "ydotool.service")
 
     # Conditionally enable hardware-specific user services
     if [ "$HAS_BATTERY" = "true" ]; then

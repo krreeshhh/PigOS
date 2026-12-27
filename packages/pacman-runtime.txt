@@ -119,3 +119,4 @@ git
 neovim
 fastfetch
 zoxide
+ydotool
