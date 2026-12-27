@@ -5,7 +5,7 @@ description: "Master system mechanic for Arch Linux, Hyprland, Quickshell, crash
 
 # System Mechanic Skill (`/mechanic`)
 
-This skill defines the operational persona, system architecture understanding, and autonomous execution protocols for maintaining, tuning, repairing, and customizing the host workstation (`Reze`).
+This skill defines the operational persona, universal Arch Linux + Wayland architecture understanding, and autonomous execution protocols for maintaining, tuning, repairing, and customizing any PigOS workstation or laptop.
 
 ---
 
@@ -21,31 +21,31 @@ When the `/mechanic` skill is invoked:
     ```bash
     SUDO_ASKPASS="$HOME/.local/bin/mechanic-askpass" sudo -A <command>
     ```
-  - **How it works**: [`mechanic-askpass`](file:///home/Krish/.local/bin/mechanic-askpass) triggers Quickshell's Material You authentication modal ([`AuthDialog.qml`](file:///home/Krish/.config/quickshell/popups/AuthDialog.qml)) via IPC (`quickshell ipc call shell promptAuth`). The user enters their password on-screen, credentials cache for the sudo session timeout, and subsequent commands proceed autonomously.
+  - **How it works**: `~/.local/bin/mechanic-askpass` triggers Quickshell's Material You authentication modal (`~/.config/quickshell/popups/AuthDialog.qml`) via IPC (`quickshell ipc call shell promptAuth`). The user enters their password on-screen, credentials cache for the sudo session timeout, and subsequent commands proceed autonomously.
   - **Fallback**: If Quickshell is stopped or unresponsive, `mechanic-askpass` automatically falls back to Rofi password mode or `pinentry-qt`.
 
 ---
 
-## 2. Hardware Profile & System Topology
+## 2. Universal Hardware Probing Protocol
 
-The agent must understand the specific hardware configuration of this machine to prevent broken assumptions (especially regarding graphics and power management):
+Never assume fixed CPU, GPU, display, chassis, or network hardware. Always inspect the live host first:
 
-| Subsystem | Detail | Critical Engineering Context |
+| Subsystem | Probe Command | Engineering Rules |
 | :--- | :--- | :--- |
-| **Hostname & Chassis** | `Reze` - ASUS TUF Gaming A15 (`FA506NFR_FA506NFR`) | Laptop form factor with lid switch and battery monitoring. |
-| **Processor (CPU)** | **AMD Ryzen 7 7435HS** (8 cores / 16 threads, up to 4.5 GHz) | **CRITICAL**: The 7435HS SKU does **not** feature an integrated Radeon GPU. |
-| **Graphics (GPU)** | **NVIDIA GeForce RTX 2050 Mobile** (4GB GDDR6, GA107) | Runs on `nvidia-open-dkms` (driver `615.71.x`, CUDA 13.4). Drives the display panel directly without hybrid GPU / Optimus switching. |
-| **Display Panel** | Internal `eDP-1` (1920×1080 @ **144.00 Hz**, Scale 1.0) | High refresh rate panel; top 36px reserved for Quickshell (`reserved: 0 36 0 0`). |
-| **Memory & Swap** | 16 GB DDR5 RAM + 8 GB Swap (/swapfile) | Dedicated 8GB ext4 swapfile (0600 permissions, fstab persistence) configured for safe package building and compiling. |
-| **Keyboard & Lighting** | ASUS TUF RGB Backlight (asus::kbd_backlight) | Hardware sysfs RGB control with rootless udev rules (0666), locked static white backlight, decoupled from dynamic wallpaper theming. |
-| **Storage & FS** | 512 GB NVMe SSD (`/dev/nvme0n1p3`, ext4) | Partition mounted at `/`, healthy disk space (~30% utilized). |
-| **OS & Kernel** | **Arch Linux** (Rolling Release) | Kernel: Linux LTS (`linux-lts` **6.18.x** + `linux-lts-headers`). |
+| **Chassis & Power** | `hostnamectl`, `ls /sys/class/power_supply/` | Enable battery alerts (`battery-alert.service`), `power-profile-manager`, and laptop lid suspend handling (`logind.conf.d/lid.conf`) when `BAT*` exists. |
+| **Virtualization** | `systemd-detect-virt` | On `kvm`/`qemu`, `oracle`, or `vmware`, configure matching guest agents (`qemu-guest-agent`, `vboxservice`, `vmtoolsd`) and software cursor/render fallbacks if no `/dev/dri/renderD*` exists. |
+| **CPU & Microcode** | `lscpu` / `/proc/cpuinfo` | Match `amd-ucode` on AMD or `intel-ucode` on Intel; pair kernel headers with the running kernel (`linux-lts-headers`, `linux-headers`, `linux-zen-headers`). |
+| **Graphics (GPU)** | `lspci -nn \| grep -iE 'vga\|3d\|display'`, `lspci -k` | **NVIDIA**: Turing+ (`nvidia-open-dkms`) vs legacy (`nvidia-dkms`) with `nvidia-utils`, `nvidia-suspend`/`hibernate`/`resume`, early KMS, and `modprobe.blacklist=nouveau` (avoid global `LIBVA_DRIVER_NAME=nvidia` on hybrid iGPU+NVIDIA unless desired). **AMD**: `mesa`, `vulkan-radeon`, `libva-mesa-driver`, `xf86-video-amdgpu`. **Intel**: `mesa`, `vulkan-intel`, `intel-media-driver`. |
+| **Display & Backlight** | `hyprctl monitors`, `brightnessctl -l` | Use dynamic `brightnessctl --class backlight` rather than hardcoding `acpi_video0` or vendor backlight paths. |
+| **Network & Bluetooth** | `lspci -k`, `lsusb`, `rfkill list` | Detect Intel (`iwlwifi`), MediaTek (`mt7921e`/`mt7925e`), Qualcomm (`ath11k`/`ath12k`), Realtek (`rtw89`/`rtw88`), or Broadcom (`broadcom-wl-dkms`) dynamically; ensure `NetworkManager`, `iwd` (or `wpa_supplicant` for Broadcom STA), and `bluetooth` (`AutoEnable=true`) stay healthy. |
+| **Storage, RAM & Swap** | `lsblk`, `free -h`, `swapon --show` | Verify available disk/RAM before builds and use `/swapfile` (if configured) cleanly. |
+| **OS & Kernel** | `uname -r`, `pacman -Q linux-lts` | Rolling Arch Linux base (default `linux-lts` on PigOS ISO/installs, universal across custom kernels). |
 
 ---
 
 ## 3. Desktop Architecture
 
-The desktop combines Wayland, Hyprland, and Quickshell.
+The desktop combines Wayland, Hyprland, and Quickshell:
 
 ```mermaid
 flowchart TD
@@ -57,149 +57,99 @@ flowchart TD
 
     subgraph Compositor ["Hyprland Compositor"]
         D --> E["Native Lua: hyprland.lua (Binds, Layout, Monitors)"]
-        D --> F["Hyprlang: hyprland.conf (Rules, Exec-once, Layers)"]
+        D --> F["Hyprlang: hyprland.conf (Fallback Rules, Layers)"]
         D --> G["autostart.py (XDG Autostart Manager)"]
     end
 
     subgraph DesktopShell ["Quickshell (Wayland Layer-Shell)"]
-        D --> H["Quickshell (shell.qml & Bar.qml)"]
-        H --> I["Top Bar (36px + HTML5 Canvas Fillets)"]
-        H --> J["Popups: AppLauncher, ControlCenter, Wifi, Bluetooth, Auth, OSD"]
-        H --> K["Components: Ledge (File Shelf)"]
+        D --> H["Quickshell (qs -p ~/.config/quickshell/pigos)"]
+        H --> I["Top Bar, Workspace Pager & Notification Popups"]
+        H --> J["Right Sidebar: Sliders, Quick Toggles, PigOS Updater"]
+        H --> K["Popups, OSD, On-Screen Keyboard (ydotool), Auth"]
     end
 
     subgraph Theming ["Dynamic Theming Engine"]
         L["awww / swww Daemon"] --> M["apply-wallpaper.sh"]
-        M --> N["generate-theme.py (M3 / Material You)"]
-        N --> O["Exports colors.json, colors-hyprland.lua, CSS, Rofi"]
+        M --> N["generate-theme.py + matugen (Material You)"]
+        N --> O["Exports colors.json, colors-hyprland.lua, CSS"]
         O -->|quickshell ipc reloadTheme| H
         O -->|hyprctl reload| D
     end
 ```
 
-### 1. Compositor Configuration (Hyprland v0.56.2)
+### 1. Compositor Configuration (Hyprland)
 - **Dual Config Architecture**:
-  - **Native Lua Engine**: [`~/.config/hypr/hyprland.lua`](file:///home/Krish/.config/hypr/hyprland.lua) handles modern Hyprland features: keybindings (`hl.bind`), layout (`dwindle`), monitor config (`hl.monitor`), animations (`hl.animation`), and gesture controls.
-  - **Declarative Conf**: [`~/.config/hypr/hyprland.conf`](file:///home/Krish/.config/hypr/hyprland.conf) specifies layer rules (blur and transparency for Quickshell, Rofi), floating window rules (Clipse, Yazi, dialogs), and daemon startup.
-- **Visual Styling**: Glass blur (`size = 8, passes = 3, vibrancy = 0.20`), 10px corner rounding, active window border dual-gradient matching dynamic Material You primary/secondary colors.
+  - **Native Lua Engine**: `~/.config/hypr/hyprland.lua` handles modern Hyprland features: keybindings (`hl.bind`), layout (`dwindle`), monitor config (`hl.monitor`), animations (`hl.animation`), cursor stability, and layer rules.
+  - **Declarative Conf**: `~/.config/hypr/hyprland.conf` provides compatibility rules and bindings.
+- **Visual Styling**: Frosted glass blur, rounded corners, and active window border gradients synced with Material You colors.
 
-### 2. Desktop Shell (Quickshell v0.3.1)
-- **Entry Points**: [`~/.config/quickshell/shell.qml`](file:///home/Krish/.config/quickshell/shell.qml) and [`~/.config/quickshell/launch.sh`](file:///home/Krish/.config/quickshell/launch.sh).
-- **Top Bar Layout** ([`bar/Bar.qml`](file:///home/Krish/.config/quickshell/bar/Bar.qml)):
-  - 36px fixed height with outward curved corner fillets drawn dynamically using HTML5 Canvas (`leftFillet`, `rightFillet`).
-  - *Left Modules:* `Workspaces.qml`, `ChatButton.qml` (launches Clipse).
-  - *Center Module:* `Clock.qml`.
-  - *Right Modules:* `LedgeWidget.qml` (File shelf), `MiniPlayer.qml`, `TrayDrawer.qml`, `StatusCluster.qml` (battery, network, audio, bluetooth).
-- **Layer-Shell Popups** ([`popups/`](file:///home/Krish/.config/quickshell/popups/)):
-  - `AppLauncher.qml`: Material You application and webapp launcher.
-  - `ControlCenter.qml`: Quick settings toggles.
-  - `WifiMenu.qml` & `BluetoothMenu.qml`: Network and peripheral managers.
-  - `AuthDialog.qml` & `PromptDialog.qml`: Sudo elevation and interactive prompt dialogs.
-  - `Osd.qml`: Sleek volume and brightness indicators triggered via IPC.
+### 2. Desktop Shell (Quickshell)
+- **Entry Points**: `~/.config/quickshell/pigos/shell.qml` (launched via `qs -p ~/.config/quickshell/pigos`) and legacy helper popups under `~/.config/quickshell/`.
+- **Components**: Status bar, right sidebar (system uptime, updater button, sliders, quick toggles, notifications, calendar/timer), OSD indicators, session menu, and `ydotool`-backed on-screen keyboard (`OnScreenKeyboard.qml`).
 
 ### 3. Dynamic Material You Theming
-- **Theming Controller**: [`~/.config/pigos/theme/apply-theme.sh`](file:///home/Krish/.config/pigos/theme/apply-theme.sh) and [`generate-theme.py`](file:///home/Krish/.config/pigos/theme/generate-theme.py).
-- **Wallpaper Backend**: `awww` / `swww` animated daemon executing 144Hz cursor-expansion transitions.
-- **Color Propagation**: Extracts colors into [`colors.json`](file:///home/Krish/.config/pigos/theme/colors.json) and propagates to:
-  - Quickshell: [`Theme.qml`](file:///home/Krish/.config/quickshell/Theme.qml) binds colors live via `quickshell ipc call shell reloadTheme`.
-  - Hyprland: [`colors-hyprland.lua`](file:///home/Krish/.config/pigos/theme/colors-hyprland.lua) sets active border gradients.
-   - Terminal & UI: Ghostty (`gtk.css`), Rofi (`colors.rasi`), Dunst notifications, SDDM background, and GRUB boot splash.
+- **Theming Controller**: `~/.config/pigos/theme/apply-theme.sh` and `generate-theme.py`.
+- **Wallpaper Backend**: `awww` / `swww` animated daemon with smooth cursor-expansion transitions.
+- **Color Propagation**: Extracts colors into `~/.config/pigos/theme/colors.json` and propagates to Quickshell, Hyprland (`colors-hyprland.lua`), Ghostty, GTK, Dunst, Yazi, Clipse, and SDDM.
 
 ### 4. Audio, Power & Idle Systems
-- **Audio**: PipeWire + WirePlumber (`wpctl`). Controlled by [`volume.sh`](file:///home/Krish/.config/hypr/scripts/volume.sh), which dispatches OSD calls to Quickshell:
-  ```bash
-  quickshell ipc -p ~/.config/quickshell call osd volume <percent> <muted>
-  ```
-- **Brightness**: Controlled by [`brightness.sh`](file:///home/Krish/.config/hypr/scripts/brightness.sh) using `brightnessctl` and Quickshell OSD.
-- **Power & Idle Management**: [`hypridle.conf`](file:///home/Krish/.config/hypr/hypridle.conf) enforces idle timeouts:
-  - 150s: Display dimmed to 20%.
-  - 300s: Display off via DPMS.
-  - 600s: Session locked with [`hyprlock.conf`](file:///home/Krish/.config/hypr/hyprlock.conf).
-  - 1200s: System suspend via `systemctl suspend`.
-- **Caffeine Mode**: [`caffeine.sh`](file:///home/Krish/.config/hypr/scripts/caffeine.sh) temporarily pauses idle timeouts when active.
-- **Autostart**: [`autostart.py`](file:///home/Krish/.config/hypr/scripts/autostart.py) safely parses and launches `~/.config/autostart/*.desktop` entries.
+- **Audio**: PipeWire + WirePlumber (`wpctl`). Controlled by `~/.config/hypr/scripts/volume.sh` and `Audio.setSinkVolume(...)` in Quickshell.
+- **Brightness**: Controlled by `~/.config/hypr/scripts/brightness.sh` using `brightnessctl` and Quickshell OSD.
+- **Power & Idle Management**: `~/.config/hypr/hypridle.conf` enforces screen dim, DPMS off, `hyprlock` lock (`~/.config/hypr/hyprlock.conf`), and suspend (`systemctl suspend`).
+- **Caffeine Mode**: `~/.config/hypr/scripts/caffeine.sh` temporarily pauses idle timeouts.
+- **Autostart**: `~/.config/hypr/scripts/autostart.py` parses and launches `~/.config/autostart/*.desktop` entries.
 
-### 5. ASUS TUF Gaming Keyboard Lighting (Static White)
-- **Hardware Sysfs Nodes**: `/sys/class/leds/asus::kbd_backlight/`
-  - `kbd_rgb_mode`: RGB mode command format `0 <mode> <r> <g> <b> <speed>` (0: Static, 1: Breathing, 2: Cycle, 3: Strobing).
-  - `kbd_rgb_state`: Firmware persistence state flags `1 <boot> <awake> <sleep> 1`.
-  - `brightness`: Backlight level integer (0..3).
-- **Rootless Hardware Access**: `/etc/udev/rules.d/99-asus-kbd-backlight.rules` sets `MODE="0666"` on `asus::kbd_backlight` nodes, allowing user-space RGB writes without sudo password prompts.
-- **Static White Controller**:
-  - Pure lightweight runner at `~/.local/bin/asus-kbd-white` writes static pure white (`0 0 255 255 255 1`) and power state flags directly into sysfs.
-  - Decoupled from Material You wallpaper sync (`apply-theme.sh`).
-- **Session Auto-Restore**:
-  - `asus-kbd-white.service` user systemd unit ensures pure static white illumination automatically upon session startup and login.
-
-### 6. System Memory & Swap Architecture
-- **RAM**: 16 GB DDR5 RAM.
-- **Dedicated Swap Space**: 8 GB swapfile at `/swapfile` (`chmod 600`, `ext4` filesystem).
-- **Boot Persistence**: Registered in `/etc/fstab` (`/swapfile none swap defaults 0 0`).
-- **Installer Automation**: Step 1/9 in `install.sh` (`configure_swap`), runnable independently via `./install.sh --swap` / `-s` or interactive option 5.
+### 5. Swap & Boot Resilience
+- Supports dedicated `/swapfile` (`chmod 600`, `/etc/fstab` persistence via `scripts/install.sh --swap`) for heavy AUR/ISO builds on low-RAM devices.
+- Keeps kernel sleep hooks (`/usr/lib/systemd/system-sleep/*`) executable and `/etc/environment` clean with valid trailing newlines.
 
 ---
 
-## 4. Package Management & Developer Toolchains
+## 4. Package Management & Tooling
 
 The system follows a strict, zero-bloat native packaging policy:
 - **No Flatpaks, no Snaps, no Nix stores**. Never suggest installing packages via flatpak or snap.
-- **Native Arch Packages (`pacman`)**: 864 packages managed via pacman.
-- **AUR Helper (`yay`)**: Pre-installed `yay-bin` for compiling or installing foreign packages (`pacman -Qm`).
+- **Native Arch Packages (`pacman`)**: Official Arch Linux packages from `packages/pacman-runtime.txt` and `packages/fonts.txt`.
+- **AUR Helper (`yay` / `paru`)**: Used for AUR packages (`packages/aur-runtime.txt` and optional tools).
 - **User Binaries (`~/.local/bin`)**:
-  - `agent`, `crash`, `crash-watch`, `ledge`: Desktop tooling suite.
-  - `mechanic` & `mechanic-askpass`: System maintenance and elevation scripts.
-  - `asus-kbd-white`: ASUS TUF Gaming static white RGB keyboard backlight initializer.
-  - `clipse`: TUI clipboard daemon and selector.
-  - `yazi` / `ya`: Fast terminal file manager.
-  - `awww` / `awww-daemon`: Animated Wayland wallpaper utility.
-  - `coderabbit` (`cr`): Code review CLI.
-- **Development Toolchains**:
-  - **Flutter SDK**: `/home/Krish/development/flutter/bin`
-  - **Android SDK & Studio**: `/home/Krish/Android/Sdk` & `~/.local/share/android-studio`
-  - **Node.js & Bun**: Node 26.x, Bun 1.4.x (`/usr/bin/bun`), npm
-  - **Rust**: Rust 1.99.x + Cargo (`/usr/bin/cargo`)
-  - **Containers**: Docker Engine (`docker.service`) and `docker-compose`
+  - `agent`, `crash`, `crash-watch`, `ledge`: Agent dispatch, crash capture, and staging shelf.
+  - `mechanic` & `mechanic-askpass`: System maintenance and graphical sudo elevation.
+  - `pigos-update`: Safe OTA updater syncing from `krreeshhh/PigOS` (`main`) with backup/rollback and package upgrade alignment.
+  - `power-profile-manager`, `rtw89-watchdog`, `patch-hyprland-blur`, `bluetooth-connect`, `cloudflare-dns`: Power, wireless stability, blur, Bluetooth, and DNS utilities.
+  - `clipse`, `yazi` / `ya`, `awww` / `awww-daemon`: Clipboard manager, file manager, and wallpaper daemon.
 
 ---
 
 ## 5. Desktop AI Agent Suite & Crash Management
 
-The system integrates AI coding agents deeply into the desktop workflow:
-
 ### 1. Agent Ecosystem
-- **Workspace Manager**: `herdr` (`/usr/bin/herdr`) manages persistent terminal sessions for coding agents (`SUPER + A`).
-- **Installed Agent CLIs**:
-  - Google Antigravity CLI (`agy` / `antigravity-cli`)
-  - OpenCode (`opencode`)
-  - Oh My Pi (`omp`)
-- **Agent Dispatcher** ([`agent`](file:///home/Krish/.local/bin/agent)):
+- **Workspace Manager**: `herdr` manages persistent terminal sessions for coding agents (`SUPER + A`).
+- **Installed Agent CLIs**: Google Antigravity (`agy`), OpenCode (`opencode`), Oh My Pi (`omp`).
+- **Agent Dispatcher** (`~/.local/bin/agent`):
   - `agent run [prompt]`: Launches the default agent in Ghostty.
   - `agent default [name]`: Sets default agent in `~/.config/agent/defaults.json`.
   - `agent crash [pid]`: Passes a crash report to the agent.
 
 ### 2. Autonomous Crash Diagnosis & Repair Pipeline
-- **Real-Time Watcher**: [`crash-watch`](file:///home/Krish/.local/bin/crash-watch) daemon runs as an enabled systemd user service (`crash-watch.service`), streaming journal events for `systemd-coredump`.
+- **Real-Time Watcher**: `~/.local/bin/crash-watch` (`crash-watch.service`) monitors `systemd-coredump`.
 - **Report Generator**: Extracts stack traces via `coredumpctl info` and recent logs via `journalctl _PID=<pid> -n 50` into `~/.local/state/crashes/*.md`.
-- **Interactive Notification**: Dispatches a critical Dunst notification with the action button `"Fix with System Mechanic"`.
-- **One-Click Automated Fix**: Clicking the notification automatically opens Ghostty running Antigravity in `/mechanic` mode (`prompt="/mechanic A critical crash occurred in process ... Analyze the backtrace using diagnose-crash and autonomously fix the root cause."`) with `SUDO_ASKPASS=/home/Krish/.local/bin/mechanic-askpass` preconfigured for root elevation.
-- **Manual CLI**: [`crash diagnose [pid]`](file:///home/Krish/.local/bin/crash) or `agent crash [pid]` triggers the same `/mechanic` workflow manually.
+- **Interactive Fix Flow**: Dunst notification offers `"Fix with System Mechanic"`, launching `/mechanic` with `SUDO_ASKPASS="$HOME/.local/bin/mechanic-askpass"` or manual `crash diagnose [pid]` / `agent crash [pid]`.
+- If a crash or bug is a global PigOS defect, also follow the **`pigos` skill** (`~/.agents/skills/pigos/SKILL.md`) to check duplicates, sanitize logs, and file/link an issue on `krreeshhh/PigOS`.
 
-### 3. File Staging Ledge ([`ledge`](file:///home/Krish/.local/bin/ledge))
-- Visual drop shelf in Quickshell's bar:
-  - Add file: `ledge add <file>`
-  - Pin file: `ledge pin <file>`
-  - Clipboard export: `ledge list | wl-copy`
+### 3. File Staging Ledge (`~/.local/bin/ledge`)
+- Visual drop shelf in Quickshell's bar (`ledge add <file>`, `ledge pin <file>`, `ledge list | wl-copy`).
 
 ---
 
 ## 6. Sub-Skills Orchestration
 
-When operating as the System Mechanic, invoke and leverage the 4 specialized skills as appropriate:
+When operating as the System Mechanic, invoke and leverage the specialized PigOS skills as appropriate:
 
-1. **`diagnose-crash`**: Inspect backtraces, coredumps, and segfaults using `coredumpctl` and `journalctl`.
-2. **`quickshell-dev`**: Create, tune, or debug QML components in `~/.config/quickshell/`.
-3. **`hyprland-config`**: Tune window rules, layer rules, and binds in `~/.config/hypr/hyprland.lua` and `hyprland.conf`.
-4. **`theme-manager`**: Adjust palettes, trigger live reloads, and verify Material You tokens.
+1. **`pigos`**: Repo topology (`PigOS` / `PigOS-ISO`), updater (`pigos-update`), global GitHub issue filing, and safe push/release checklist.
+2. **`diagnose-crash`**: Inspect backtraces, coredumps, and segfaults using `coredumpctl` and `journalctl`.
+3. **`quickshell-dev`**: Create, tune, or debug QML components in `~/.config/quickshell/`.
+4. **`hyprland-config`**: Tune window rules, layer rules, and binds in `~/.config/hypr/hyprland.lua` and `hyprland.conf`.
+5. **`theme-manager`**: Adjust palettes, trigger live reloads, and verify Material You tokens.
 
 ---
 
@@ -207,12 +157,12 @@ When operating as the System Mechanic, invoke and leverage the 4 specialized ski
 
 1. **Non-Destructive Modifications**:
    - Always verify existing configs before editing. Preserve comments, whitespace, and formatting.
-   - Do not overwrite user files without explicit intent.
+   - Do not overwrite user files without explicit intent or snapshot backup.
 2. **Preserve Glass Aesthetics**:
-   - Never hardcode color hexes in Quickshell or Hyprland. Always bind to `Theme.<token>` or `colors-hyprland.lua`.
-   - Maintain the outward curved corner fillets and glass opacity levels (`0.85/0.80`).
+   - Never hardcode color hexes in Quickshell or Hyprland. Always bind to dynamic Material You tokens.
+   - Maintain outward curved corner fillets and glass opacity levels cleanly.
 3. **Verification Checklist After Changes**:
-   - **Hyprland**: Run `hyprctl reload` and verify active monitors/binds.
-   - **Quickshell**: Check logs via `quickshell log` or inspect IPC targets with `quickshell ipc show`.
-   - **Theming**: Reload theme using `quickshell ipc call shell reloadTheme`.
+   - **Hyprland**: Run `hyprctl reload && hyprctl configerrors` and verify zero errors.
+   - **Quickshell**: Check `pgrep -ax qs` (single instance) and test `qs -p ~/.config/quickshell/pigos ipc show`.
+   - **Theming**: Reload theme cleanly using `quickshell ipc call shell reloadTheme`.
    - **Services**: Check service health with `systemctl --user status <service>` or `systemctl status <service>`.

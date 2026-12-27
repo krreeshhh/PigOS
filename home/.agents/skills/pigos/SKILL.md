@@ -15,8 +15,8 @@ Always know which directory maps where:
 
 | Component | Path | Remote & Visibility | Purpose |
 | :--- | :--- | :--- | :--- |
-| **PigOS Dotfiles (Source of Truth)** | `/home/krish/PigOS-Dotfiles` | `https://github.com/krreeshhh/PigOS.git` (**Public**, `main`) | Desktop configs, scripts, `bin/`, themes, `pigos-update` OTA source, and official GitHub Release (`latest`). |
-| **PigOS ISO Builder (Reference)** | `/home/krish/.gemini/antigravity/scratch/PigOS-ISO` | `https://github.com/krreeshhh/PigOS-ISO` (**Private**, `main`) | Full mirror of PigOS plus `ISO/` (`build-iso.sh`, `archiso/`, `calamares/`, `pigos-postinstall.sh`). |
+| **PigOS Dotfiles (Source of Truth)** | `~/PigOS-Dotfiles` (or `~/.local/share/PigOS`) | `https://github.com/krreeshhh/PigOS.git` (**Public**, `main`) | Desktop configs, scripts, `bin/`, themes, `pigos-update` OTA source, and official GitHub Release (`latest`). |
+| **PigOS ISO Builder (Reference)** | `~/.gemini/antigravity/scratch/PigOS-ISO` | `https://github.com/krreeshhh/PigOS-ISO` (**Private**, `main`) | Full mirror of PigOS plus `ISO/` (`build-iso.sh`, `archiso/`, `calamares/`, `pigos-postinstall.sh`). |
 | **Live Host Configs & Tools** | `~/.config/`, `~/.local/bin/`, `~/.agents/` | Local machine | Active desktop runtime (`qs -p ~/.config/quickshell/pigos`). |
 | **Hugging Face ISO Mirror** | `Krreeshhh/PigOS` (`--repo-type dataset`) | https://huggingface.co/datasets/Krreeshhh/PigOS (**Public**) | Hosts `PigOS-x86_64.iso` (3.3 GB, exceeds GitHub's 2 GiB release asset cap) and `PigOS-x86_64.iso.sha256`. |
 
@@ -28,7 +28,7 @@ Preserve these invariants whenever editing files:
 
 1. **Hyprland (`config/hypr/hyprland.lua`) & Display/Input**
    - Uses Hyprland's Lua API (`hl.*`), cursor settings (`no_hardware_cursors = 1`, `inactive_timeout = 0`), and layer rules for Quickshell namespaces (`quickshell:osk`, `quickshell:screenshot`, etc.).
-   - Freeze-frame screenshot tool ([`config/hypr/scripts/screenshot.sh`](file:///home/krish/PigOS-Dotfiles/config/hypr/scripts/screenshot.sh)) captures via `grim`, freezes on `GtkLayerShell.Layer.TOP` with keyboard disabled, selects region via `slurp`, and crops via Pillow so popups and sidebars never disappear when pressing Print.
+   - Freeze-frame screenshot tool (`config/hypr/scripts/screenshot.sh`) captures via `grim`, freezes on `GtkLayerShell.Layer.TOP` with keyboard disabled, selects region via `slurp`, and crops via Pillow so popups and sidebars never disappear when pressing Print.
 
 2. **Quickshell Shell (`config/quickshell/pigos/`)**
    - Running binary is `qs` (`qs -p ~/.config/quickshell/pigos`), **not** `quickshell` (`killall quickshell` misses `qs`; use `pkill -x qs` only when restarting intentionally, and never leave two `qs` instances fighting over `org.freedesktop.Notifications`).
@@ -68,9 +68,9 @@ Before every `git commit` / `git push`:
 1. **Sync All Three Places Cleanly**
    - Apply matching edits across:
      - Live host (`~/.config/...`, `~/.local/bin/...`, `~/.agents/...`) if running locally
-     - `/home/krish/PigOS-Dotfiles`
-     - `/home/krish/.gemini/antigravity/scratch/PigOS-ISO`
-   - Never hardcode `/home/krish` inside repo files; use `__HOME__` where `install.sh` and `pigos-update` perform path substitution.
+     - `~/PigOS-Dotfiles`
+     - `~/.gemini/antigravity/scratch/PigOS-ISO`
+   - Never hardcode `/home/<user>` inside repo files; use `__HOME__` where `install.sh` and `pigos-update` perform path substitution.
 
 2. **Syntax, Style, and Compliance Checks**
    - Check shell syntax:
@@ -84,7 +84,7 @@ Before every `git commit` / `git push`:
    - **Zero Em-Dash (`\u2014`) Check:** `scripts/verify.sh` fails if non-ISO files contain Unicode em dashes (`U+2014`). Verify none were introduced in edited files or `README.md`.
    - Run the verification suite in `PigOS-Dotfiles`:
      ```bash
-     cd /home/krish/PigOS-Dotfiles && bash scripts/verify.sh
+     cd ~/PigOS-Dotfiles && bash scripts/verify.sh
      ```
 
 3. **Live Runtime Smoke Tests (Match What Changed)**
@@ -104,7 +104,7 @@ Follow these exact steps to push safely to both repos:
 
 ```bash
 # 1. Verify PigOS-Dotfiles (krreeshhh/PigOS) first
-cd /home/krish/PigOS-Dotfiles
+cd ~/PigOS-Dotfiles
 git status --short
 # Stage only verified files:
 git add <verified-files>
@@ -116,7 +116,7 @@ git -c user.name="$(git log -n 1 --format='%an')" \
 git push origin main
 
 # 2. Mirror identical shared files to PigOS-ISO (private reference repo) and push
-cd /home/krish/.gemini/antigravity/scratch/PigOS-ISO
+cd ~/.gemini/antigravity/scratch/PigOS-ISO
 git status --short
 git add <verified-files>
 git -c user.name="$(git log -n 1 --format='%an')" \
@@ -136,7 +136,7 @@ git push origin main
 
 1. Build and rename ISO:
    ```bash
-   cd /home/krish/.gemini/antigravity/scratch/PigOS-ISO
+   cd ~/.gemini/antigravity/scratch/PigOS-ISO
    bash ISO/build-iso.sh
    mv -f ISO/out/pigos-*.iso ISO/out/PigOS-x86_64.iso
    (cd ISO/out && sha256sum PigOS-x86_64.iso > PigOS-x86_64.iso.sha256 && cp PigOS-x86_64.iso.sha256 SHA256SUMS.txt)
@@ -214,17 +214,17 @@ PigOS bundles a modular agent skill and rule suite under `~/.agents/` (synced fr
 
 | Skill / Rule | Location | Scope & Key Conventions |
 | :--- | :--- | :--- |
-| **`mechanic` (`/mechanic`)** | [`~/.agents/skills/mechanic/SKILL.md`](file:///home/krish/.agents/skills/mechanic/SKILL.md) | Master Arch Linux & Wayland maintenance runbook. Enforces autonomous execution, `SUDO_ASKPASS="$HOME/.local/bin/mechanic-askpass" sudo -A` graphical elevation (`AuthDialog.qml` / Rofi / `pinentry-qt`), native packaging only (`pacman` + `yay`; **no Flatpaks, Snaps, or Nix**), ASUS TUF (`FA506NFR` / Ryzen 7 7435HS + RTX 2050 `nvidia-open-dkms` / static white `asus::kbd_backlight`) hardware profile, Realtek Wi-Fi/BT fixes, and 8 GB `/swapfile` policy. |
+| **`mechanic` (`/mechanic`)** | `~/.agents/skills/mechanic/SKILL.md` | Universal Arch Linux & Wayland maintenance runbook. Enforces autonomous execution, `SUDO_ASKPASS="$HOME/.local/bin/mechanic-askpass" sudo -A` graphical elevation (`AuthDialog.qml` / Rofi / `pinentry-qt`), native packaging only (`pacman` + `yay`; **no Flatpaks, Snaps, or Nix**), universal hardware detection (NVIDIA/AMD/Intel/VM, Wi-Fi/BT, battery/lid), and `/swapfile` policy. |
 | **`mechanic` Rule** | `home/.agents/rules/mechanic.md` (`~/.agents/rules/mechanic.md`) | `model_decision` rule activating the Mechanic persona and routing crash, Quickshell, Hyprland, and theming tasks cleanly without overwriting user styling or glass corner fillets. |
-| **`diagnose-crash`** | [`~/.agents/skills/diagnose-crash/SKILL.md`](file:///home/krish/.agents/skills/diagnose-crash/SKILL.md) | Crash & coredump triage using `crash-watch.service`, `bin/crash`, `~/.local/state/crashes/crash_*.md`, `coredumpctl info`, and `journalctl _PID=<pid>`. Pair with **Section 6** above whenever a crash turns out to be a global PigOS defect. |
-| **`quickshell-dev`** | [`~/.agents/skills/quickshell-dev/SKILL.md`](file:///home/krish/.agents/skills/quickshell-dev/SKILL.md) | Quickshell Wayland layer-shell UI development (`Theme` tokens, bars, popups, IPC handlers, `WlrLayershell` layering/keyboard focus). Remember the PigOS active shell runs via `qs -p ~/.config/quickshell/pigos` (with legacy fallback dialogs in `~/.config/quickshell/`). |
-| **`hyprland-config`** | [`~/.agents/skills/hyprland-config/SKILL.md`](file:///home/krish/.agents/skills/hyprland-config/SKILL.md) | Hyprland Lua/Hyprlang tuning (`hyprland.lua`, `hyprland.conf`, `pip.lua`), `SUPER` keybinds, blur layer rules, and `hyprctl reload` / `hyprctl configerrors` checks. |
-| **`theme-manager`** | [`~/.agents/skills/theme-manager/SKILL.md`](file:///home/krish/.agents/skills/theme-manager/SKILL.md) | Material You / glass color pipeline (`~/.config/pigos/theme/colors.json`, `generate-theme.py`, `apply-theme.sh`, `matugen`, `awww`), plus live `quickshell ipc call shell reloadTheme` propagation. |
-| **`find-skills`** | [`~/.agents/skills/find-skills/SKILL.md`](file:///home/krish/.agents/skills/find-skills/SKILL.md) | Discovering/installing additional open-ecosystem agent skills via `npx skills`. |
+| **`diagnose-crash`** | `~/.agents/skills/diagnose-crash/SKILL.md` | Crash & coredump triage using `crash-watch.service`, `bin/crash`, `~/.local/state/crashes/crash_*.md`, `coredumpctl info`, and `journalctl _PID=<pid>`. Pair with **Section 6** above whenever a crash turns out to be a global PigOS defect. |
+| **`quickshell-dev`** | `~/.agents/skills/quickshell-dev/SKILL.md` | Quickshell Wayland layer-shell UI development (`Theme` tokens, bars, popups, IPC handlers, `WlrLayershell` layering/keyboard focus). Remember the PigOS active shell runs via `qs -p ~/.config/quickshell/pigos` (with legacy fallback dialogs in `~/.config/quickshell/`). |
+| **`hyprland-config`** | `~/.agents/skills/hyprland-config/SKILL.md` | Hyprland Lua/Hyprlang tuning (`hyprland.lua`, `hyprland.conf`, `pip.lua`), `SUPER` keybinds, blur layer rules, and `hyprctl reload` / `hyprctl configerrors` checks. |
+| **`theme-manager`** | `~/.agents/skills/theme-manager/SKILL.md` | Material You / glass color pipeline (`~/.config/pigos/theme/colors.json`, `generate-theme.py`, `apply-theme.sh`, `matugen`, `awww`), plus live `quickshell ipc call shell reloadTheme` propagation. |
+| **`find-skills`** | `~/.agents/skills/find-skills/SKILL.md` | Discovering/installing additional open-ecosystem agent skills via `npx skills`. |
 
 ### Quick Elevation & Helper Binary Map (`~/.local/bin/`)
 - **`mechanic-askpass` / `mechanic`**: Graphical sudo askpass modal (`SUDO_ASKPASS="$HOME/.local/bin/mechanic-askpass" sudo -A ...`).
 - **`pigos-update`**: OTA updater (`--check`, `--apply`, `--full`, `--rollback`) syncing strictly from `krreeshhh/PigOS` `main`.
 - **`crash` / `crash-watch`**: Automated systemd-coredump capture and diagnostic markdown generator.
-- **`power-profile-manager` / `rtw89-watchdog` / `patch-hyprland-blur`**: System hardware power, Realtek Wi-Fi ASPM/watchdog, and Hyprland frosted-blur patch helpers.
-- **`asus-kbd-white` / `bluetooth-connect` / `cloudflare-dns` / `ledge` / `hypr-pip-helper`**: Static white TUF RGB initializer, multipoint BT connector, DNS switcher, file shelf, and PiP helper daemon.
+- **`power-profile-manager` / `patch-hyprland-blur`**: Universal chassis power scaling and Hyprland frosted-blur patch helpers.
+- **`bluetooth-connect` / `cloudflare-dns` / `ledge` / `hypr-pip-helper`**: Multipoint Bluetooth connector, DNS switcher, file shelf, and PiP helper daemon.
