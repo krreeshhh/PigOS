@@ -1502,9 +1502,19 @@ gtk-decoration-layout = :close
     sec_c = f"38;2;{hex_to_rgb_str(palette['secondary']).replace(',', ';')}"
     out_c = f"38;2;{hex_to_rgb_str(palette['outline']).replace(',', ';')}"
 
-    fastfetch_cfg = {
-        "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
-        "logo": {
+    ff_logo_path = os.path.expanduser("~/.local/share/icons/hicolor/256x256/apps/pigos-logo.png")
+    if os.path.isfile(ff_logo_path):
+        ff_logo = {
+            "type": "auto",
+            "source": ff_logo_path,
+            "width": 28,
+            "padding": {
+                "top": 1,
+                "right": 3
+            }
+        }
+    else:
+        ff_logo = {
             "source": "arch2",
             "color": {
                 "1": pri_c,
@@ -1514,7 +1524,11 @@ gtk-decoration-layout = :close
                 "top": 1,
                 "right": 3
             }
-        },
+        }
+
+    fastfetch_cfg = {
+        "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+        "logo": ff_logo,
         "display": {
             "separator": "  󰄾  ",
             "color": {
@@ -1530,7 +1544,7 @@ gtk-decoration-layout = :close
         "modules": [
             {
                 "type": "title",
-                "format": f"  {{#{pri_c}}}󰣇 {{#1}}{{user-name}}{{#{sec_c}}}@{{host-name}}{{#}}"
+                "format": f"  {{#{pri_c}}}󰕰 {{#1}}{{user-name}}{{#{sec_c}}}@{{host-name}}{{#}}"
             },
             {
                 "type": "custom",
@@ -1538,8 +1552,9 @@ gtk-decoration-layout = :close
             },
             {
                 "type": "os",
-                "key": "  OS",
-                "keyColor": pri_c
+                "key": "󰕰  OS",
+                "keyColor": pri_c,
+                "format": "PigOS ({name} {arch})"
             },
             {
                 "type": "host",

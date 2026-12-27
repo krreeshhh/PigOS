@@ -10,6 +10,11 @@ if [ ! -d "$SYSFS_LED" ]; then
     exit 0
 fi
 
+# Set static white via asusctl if asusd is active
+if command -v asusctl >/dev/null 2>&1; then
+    asusctl aura effect static -c ffffff >/dev/null 2>&1 || true
+fi
+
 # Set static white color (mode=0: static, r=255, g=255, b=255, speed=1)
 if [ -w "$SYSFS_LED/kbd_rgb_mode" ]; then
     printf "0 0 255 255 255 1\n" > "$SYSFS_LED/kbd_rgb_mode" 2>/dev/null || true
