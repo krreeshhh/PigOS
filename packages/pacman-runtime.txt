@@ -120,3 +120,4 @@ neovim
 fastfetch
 zoxide
 ydotool
+pacman-contrib

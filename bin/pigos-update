@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # pigos-update - PigOS Configuration & System Updater
-# Tracks https://github.com/krreeshhh/PigOS and applies updates safely.
+# Tracks https://github.com/krreeshhh/PigOS (main) and prevents version drift.
 # ==============================================================================
 set -euo pipefail
 
@@ -11,6 +11,7 @@ BRANCH="${PIGOS_BRANCH:-main}"
 CACHE_DIR="${PIGOS_CACHE_DIR:-$HOME/.local/share/PigOS}"
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/pigos"
 STATE_FILE="$STATE_DIR/installed_commit"
+BACKUP_DIR="$STATE_DIR/backup"
 
 MODE="apply"
 JSON_OUT="false"
@@ -18,20 +19,33 @@ NOTIFY_NEW="false"
 FORCE_SYNC="false"
 RELOAD_SHELL="true"
 WITH_SYSTEM="auto"
+FULL_UPGRADE="false"
+
+USER_CONFIG_DIRS=(
+    "hypr" "quickshell" "pigos" "dunst" "ghostty" "yazi" "clipse"
+    "gtk-3.0" "gtk-4.0" "environment.d" "herdr" "matugen" "wireplumber"
+    "autostart" "systemd/user"
+)
+DESKTOP_PKGS=(
+    "hyprland" "xdg-desktop-portal-hyprland" "quickshell"
+    "ghostty" "yazi" "ydotool" "pipewire" "wireplumber" "sddm" "grub"
+)
 
 usage() {
     cat <<EOF
 Usage: pigos-update [OPTIONS]
 
 Options:
-  --check           Check whether a newer commit exists on ${REPO_SLUG} (${BRANCH})
-  --apply           Pull latest changes and sync PigOS configs/scripts (default)
+  --check           Check PigOS repo (main) and outdated desktop packages
+  --apply           Pull main, snapshot current configs, and apply updates (default)
+  --full, --upgrade Upgrade system packages (pacman -Syu) before applying configs
+  --rollback        Restore configs from the pre-update snapshot backup
   --json            Emit JSON output (for --check)
   --notify-new      Send a desktop notification once if --check finds a new commit
   --force           Apply sync even if local and remote commit hashes match
-  --with-system     Always sync /etc, GRUB/SDDM themes, and missing runtime packages
+  --with-system     Force sync of /etc rules, GRUB theme, and missing packages
   --user-only       Only update user configs, binaries, and Quickshell (no sudo)
-  --no-reload       Do not call Quickshell.reload / quickshell restart after apply
+  --no-reload       Do not restart Quickshell after apply/rollback
   --init-commit SHA Record SHA as the currently installed PigOS commit
   -h, --help        Show this help message
 EOF
@@ -41,11 +55,13 @@ while [[ $# -gt 0 ]]; do
     case "$1" in
         --check) MODE="check"; shift ;;
         --apply) MODE="apply"; shift ;;
+        --rollback) MODE="rollback"; shift ;;
+        --full|--upgrade) FULL_UPGRADE="true"; WITH_SYSTEM="true"; shift ;;
         --json) JSON_OUT="true"; shift ;;
         --notify-new) NOTIFY_NEW="true"; shift ;;
         --force) FORCE_SYNC="true"; shift ;;
         --with-system) WITH_SYSTEM="true"; shift ;;
-        --user-only) WITH_SYSTEM="false"; shift ;;
+        --user-only) WITH_SYSTEM="false"; FULL_UPGRADE="false"; shift ;;
         --no-reload) RELOAD_SHELL="false"; shift ;;
         --init-commit)
             mkdir -p "$STATE_DIR"
@@ -80,12 +96,36 @@ get_remote_info() {
     printf '%s\n%s\n' "$remote_sha" "$summary"
 }
 
+get_package_updates() {
+    local total=0 desktop_list="" updates_out=""
+    if command -v checkupdates >/dev/null 2>&1; then
+        updates_out="$(timeout 15 checkupdates 2>/dev/null || true)"
+        if [ -n "$updates_out" ]; then
+            total="$(printf '%s\n' "$updates_out" | wc -l)"
+            local matched=()
+            for p in "${DESKTOP_PKGS[@]}"; do
+                if printf '%s\n' "$updates_out" | awk '{print $1}' | grep -qx "$p"; then
+                    matched+=("$p")
+                fi
+            done
+            if [ "${#matched[@]}" -gt 0 ]; then
+                desktop_list="$(IFS=', '; printf '%s' "${matched[*]}")"
+            fi
+        fi
+    fi
+    printf '%s\n%s\n' "$total" "$desktop_list"
+}
+
 run_check() {
-    local local_sha remote_sha summary offline="false" available="false"
+    local local_sha remote_sha summary offline="false" available="false" pkg_total="0" outdated_desktop=""
     local_sha="$(get_local_commit || true)"
     mapfile -t rinfo < <(get_remote_info)
     remote_sha="${rinfo[0]:-}"
     summary="${rinfo[1]:-}"
+
+    mapfile -t pinfo < <(get_package_updates)
+    pkg_total="${pinfo[0]:-0}"
+    outdated_desktop="${pinfo[1]:-}"
 
     if [ -z "$remote_sha" ]; then
         offline="true"
@@ -100,8 +140,10 @@ run_check() {
             mkdir -p "$STATE_DIR"
             printf '%s\n' "$remote_sha" > "$STATE_DIR/last_notified_commit"
             if command -v notify-send >/dev/null 2>&1; then
-                local msg_body
-                msg_body="${summary:+$summary - }Click Update next to Reload in the right sidebar to apply."
+                local msg_body="${summary:+$summary - }Click Update next to Reload in the right sidebar."
+                if [ -n "$outdated_desktop" ]; then
+                    msg_body="$msg_body (Also updating packages: $outdated_desktop)"
+                fi
                 notify-send -a "PigOS Updater" -u normal -i "system-software-update" \
                     "PigOS Update Available (${remote_sha:0:7})" "$msg_body" 2>/dev/null || true
             fi
@@ -109,9 +151,9 @@ run_check() {
     fi
 
     if [ "$JSON_OUT" = "true" ]; then
-        python3 - "$local_sha" "$remote_sha" "$summary" "$available" "$offline" <<'PY'
+        python3 - "$local_sha" "$remote_sha" "$summary" "$available" "$offline" "$pkg_total" "$outdated_desktop" <<'PY'
 import json, sys
-local_sha, remote_sha, summary, avail, offline = sys.argv[1:6]
+local_sha, remote_sha, summary, avail, offline, pkg_total, outdated_desktop = sys.argv[1:8]
 print(json.dumps({
     "updateAvailable": avail == "true",
     "offline": offline == "true",
@@ -119,16 +161,113 @@ print(json.dumps({
     "remoteCommit": remote_sha[:7] if remote_sha else "",
     "remoteCommitFull": remote_sha,
     "summary": summary,
+    "pkgUpdatesCount": int(pkg_total or 0),
+    "outdatedDesktopPkgs": outdated_desktop,
 }))
 PY
     else
         if [ "$offline" = "true" ]; then
             echo "Offline: could not reach $REPO_URL"
         elif [ "$available" = "true" ]; then
-            echo "Update available: ${local_sha:0:7} -> ${remote_sha:0:7}${summary:+ ($summary)}"
+            echo "Config update available: ${local_sha:0:7} -> ${remote_sha:0:7}${summary:+ ($summary)}"
         else
-            echo "PigOS is up to date (${local_sha:0:7})."
+            echo "PigOS configs are up to date (${local_sha:0:7})."
         fi
+        if [ "${pkg_total:-0}" -gt 0 ]; then
+            echo "Pending Arch package updates: $pkg_total${outdated_desktop:+ (desktop: $outdated_desktop)}"
+        fi
+    fi
+}
+
+create_snapshot_backup() {
+    local snap="$BACKUP_DIR/latest"
+    local prev="$BACKUP_DIR/previous"
+    rm -rf "$prev"
+    [ -d "$snap" ] && mv "$snap" "$prev"
+    mkdir -p "$snap/.config" "$snap/.local/bin" "$snap/.state"
+
+    for d in "${USER_CONFIG_DIRS[@]}"; do
+        if [ -e "$HOME/.config/$d" ]; then
+            mkdir -p "$(dirname "$snap/.config/$d")"
+            cp -a "$HOME/.config/$d" "$snap/.config/$d"
+        fi
+    done
+    for f in kdeglobals mimeapps.list; do
+        [ -f "$HOME/.config/$f" ] && cp -a "$HOME/.config/$f" "$snap/.config/$f"
+    done
+    [ -f "$HOME/.local/bin/pigos-update" ] && cp -a "$HOME/.local/bin/pigos-update" "$snap/.local/bin/pigos-update"
+    [ -f "$STATE_FILE" ] && cp -a "$STATE_FILE" "$snap/.state/installed_commit"
+    rm -rf "$prev"
+    echo "[pigos-update] Snapshot saved to $snap"
+}
+
+reload_desktop_session() {
+    systemctl --user daemon-reload 2>/dev/null || true
+    if command -v hyprctl >/dev/null 2>&1; then
+        hyprctl reload >/dev/null 2>&1 || true
+        local cfg_errors=""
+        cfg_errors="$(hyprctl configerrors 2>/dev/null | sed '/^[[:space:]]*$/d' || true)"
+        if [ -n "$cfg_errors" ]; then
+            echo "[pigos-update] WARNING: Hyprland config errors detected:" >&2
+            printf '%s\n' "$cfg_errors" >&2
+            if command -v notify-send >/dev/null 2>&1; then
+                notify-send -a "PigOS Updater" -u critical -i "dialog-warning" \
+                    "Hyprland Config Error After Update" \
+                    "Run 'pigos-update --full' to upgrade packages or 'pigos-update --rollback' to revert. $(printf '%s' "$cfg_errors" | head -n1)" 2>/dev/null || true
+            fi
+        fi
+    fi
+
+    if [ "$RELOAD_SHELL" = "true" ]; then
+        if systemctl --user is-active -q quickshell.service 2>/dev/null; then
+            (sleep 0.2 && systemctl --user restart quickshell.service 2>/dev/null || true) &
+        elif command -v qs >/dev/null 2>&1; then
+            (
+                sleep 0.2
+                pkill -x qs 2>/dev/null || true
+                for _ in {1..20}; do pgrep -x qs >/dev/null || break; sleep 0.05; done
+                if command -v hyprctl >/dev/null 2>&1; then
+                    hyprctl dispatch exec "qs -p $HOME/.config/quickshell/pigos" >/dev/null 2>&1 || true
+                else
+                    nohup qs -p "$HOME/.config/quickshell/pigos" >/dev/null 2>&1 &
+                fi
+            ) &
+        fi
+    fi
+}
+
+run_rollback() {
+    local snap="$BACKUP_DIR/latest"
+    if [ ! -d "$snap/.config" ]; then
+        echo "[pigos-update] Error: no backup snapshot found at $snap" >&2
+        exit 1
+    fi
+
+    echo "[pigos-update] Rolling back configs from $snap..."
+    for d in "${USER_CONFIG_DIRS[@]}"; do
+        if [ -d "$snap/.config/$d" ]; then
+            rm -rf "$HOME/.config/$d"
+            mkdir -p "$(dirname "$HOME/.config/$d")"
+            cp -a "$snap/.config/$d" "$HOME/.config/$d"
+        fi
+    done
+    for f in kdeglobals mimeapps.list; do
+        [ -f "$snap/.config/$f" ] && cp -a "$snap/.config/$f" "$HOME/.config/$f"
+    done
+    if [ -f "$snap/.local/bin/pigos-update" ]; then
+        cp -a "$snap/.local/bin/pigos-update" "$HOME/.local/bin/pigos-update"
+        chmod +x "$HOME/.local/bin/pigos-update"
+    fi
+    if [ -f "$snap/.state/installed_commit" ]; then
+        mkdir -p "$STATE_DIR"
+        cp -a "$snap/.state/installed_commit" "$STATE_FILE"
+    fi
+
+    reload_desktop_session
+    echo "[pigos-update] Rollback complete."
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send -a "PigOS Updater" -i "edit-undo" \
+            "PigOS Rolled Back" "Restored previous working configuration snapshot." 2>/dev/null || true
     fi
 }
 
@@ -186,7 +325,6 @@ needs_system_sync() {
     [ "$WITH_SYSTEM" = "true" ] && return 0
     [ "$WITH_SYSTEM" = "false" ] && return 1
 
-    # Check if uinput preload, grub theme, or runtime packages are out of sync
     if [ -f "$CACHE_DIR/system/etc/modules-load.d/uinput.conf" ] && [ ! -f /etc/modules-load.d/uinput.conf ]; then
         return 0
     fi
@@ -207,6 +345,12 @@ needs_system_sync() {
             fi
         done < "$CACHE_DIR/packages/pacman-runtime.txt"
     fi
+    local pinfo_out
+    pinfo_out="$(get_package_updates | sed -n '2p')"
+    if [ -n "$pinfo_out" ]; then
+        FULL_UPGRADE="true"
+        return 0
+    fi
     return 1
 }
 
@@ -222,7 +366,12 @@ run_sudo_cmd() {
 }
 
 sync_system_layer() {
-    echo "[pigos-update] Syncing system themes, rules, and missing packages..."
+    echo "[pigos-update] Syncing packages, system rules, and boot themes..."
+    if [ "$FULL_UPGRADE" = "true" ]; then
+        echo "[pigos-update] Upgrading Arch packages first (pacman -Syu) to stay compatible with latest configs..."
+        run_sudo_cmd pacman -Syu --noconfirm || true
+    fi
+
     local missing_pkgs=()
     if [ -f "$CACHE_DIR/packages/pacman-runtime.txt" ]; then
         while IFS= read -r pkg; do
@@ -264,16 +413,22 @@ run_apply() {
     sync_repo_cache
     remote_sha="$(git -C "$CACHE_DIR" rev-parse HEAD)"
 
-    if [ "$FORCE_SYNC" != "true" ] && [ -n "$local_sha" ] && [ "$local_sha" = "$remote_sha" ]; then
-        echo "[pigos-update] Already at latest commit (${remote_sha:0:7}). Use --force to resync."
+    if [ "$FORCE_SYNC" != "true" ] && [ "$FULL_UPGRADE" != "true" ] && [ -n "$local_sha" ] && [ "$local_sha" = "$remote_sha" ]; then
+        echo "[pigos-update] Already at latest commit (${remote_sha:0:7}). Use --force or --full to resync/upgrade."
         return 0
     fi
 
     echo "[pigos-update] Applying PigOS update (${local_sha:0:7} -> ${remote_sha:0:7})..."
+    create_snapshot_backup
+
+    if needs_system_sync; then
+        sync_system_layer
+    fi
+
     mkdir -p "$HOME/.config" "$HOME/.local/bin" "$HOME/.local/share/applications" "$HOME/.local/share/icons" "$HOME/.wallpaper" "$STATE_DIR"
 
-    local config_dirs=("hypr" "quickshell" "dunst" "ghostty" "yazi" "clipse" "gtk-3.0" "gtk-4.0" "environment.d" "herdr" "matugen" "wireplumber" "autostart")
-    for d in "${config_dirs[@]}"; do
+    local sync_dirs=("hypr" "quickshell" "dunst" "ghostty" "yazi" "clipse" "gtk-3.0" "gtk-4.0" "environment.d" "herdr" "matugen" "wireplumber" "autostart")
+    for d in "${sync_dirs[@]}"; do
         if [ -d "$CACHE_DIR/config/$d" ]; then
             mkdir -p "$HOME/.config/$d"
             if command -v rsync >/dev/null 2>&1; then
@@ -326,7 +481,6 @@ run_apply() {
         cp -rf "$CACHE_DIR/assets/share/icons/." "$HOME/.local/share/icons/"
     fi
 
-    # Resolve __HOME__ placeholders & executable bits
     find "$HOME/.config" "$HOME/.local" -type f \
         \( -name "*.qml" -o -name "*.json" -o -name "*.conf" -o -name "*.lua" -o -name "*.service" -o -name "*.sh" -o -name "*.py" -o -name "*.desktop" -o -name "current" \) \
         -exec sed -i -e "s|__HOME__|${HOME}|g" {} + 2>/dev/null || true
@@ -336,32 +490,10 @@ run_apply() {
     chmod +x "$HOME/.config/PigOS/launcher/"*.sh "$HOME/.config/PigOS/launcher/"*.py 2>/dev/null || true
     chmod +x "$HOME/.config/quickshell/"*.sh "$HOME/.config/quickshell/scripts/"* 2>/dev/null || true
 
-    if needs_system_sync; then
-        sync_system_layer
-    fi
-
     printf '%s\n' "$remote_sha" > "$STATE_FILE"
     printf '%s\n' "$remote_sha" > "$STATE_DIR/last_notified_commit"
 
-    systemctl --user daemon-reload 2>/dev/null || true
-    command -v hyprctl >/dev/null 2>&1 && hyprctl reload >/dev/null 2>&1 || true
-
-    if [ "$RELOAD_SHELL" = "true" ]; then
-        if systemctl --user is-active -q quickshell.service 2>/dev/null; then
-            (sleep 0.2 && systemctl --user restart quickshell.service 2>/dev/null || true) &
-        elif command -v qs >/dev/null 2>&1; then
-            (
-                sleep 0.2
-                pkill -x qs 2>/dev/null || true
-                for _ in {1..20}; do pgrep -x qs >/dev/null || break; sleep 0.05; done
-                if command -v hyprctl >/dev/null 2>&1; then
-                    hyprctl dispatch exec "qs -p $HOME/.config/quickshell/pigos" >/dev/null 2>&1 || true
-                else
-                    nohup qs -p "$HOME/.config/quickshell/pigos" >/dev/null 2>&1 &
-                fi
-            ) &
-        fi
-    fi
+    reload_desktop_session
 
     local short_sha summary
     short_sha="${remote_sha:0:7}"
@@ -376,4 +508,5 @@ run_apply() {
 case "$MODE" in
     check) run_check ;;
     apply) run_apply ;;
+    rollback) run_rollback ;;
 esac
