@@ -1505,7 +1505,7 @@ gtk-decoration-layout = :close
     ff_logo_path = os.path.expanduser("~/.local/share/icons/hicolor/256x256/apps/pigos-logo.png")
     if os.path.isfile(ff_logo_path):
         ff_logo = {
-            "type": "auto",
+            "type": "kitty",
             "source": ff_logo_path,
             "width": 28,
             "padding": {
