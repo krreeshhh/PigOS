@@ -556,8 +556,58 @@ sync_system_layer() {
     repair_nvidia_stack
 }
 
+resolve_active_wallpaper() {
+    local wp=""
+    if [ -f "$HOME/.config/pigos/wallpaper/current" ]; then
+        wp="$(head -n1 "$HOME/.config/pigos/wallpaper/current" | tr -d '\r\n')"
+        [ -n "$wp" ] && [ -f "$wp" ] && { printf '%s\n' "$wp"; return 0; }
+    fi
+    if [ -f "$HOME/.config/pigos/config.json" ] && command -v python3 >/dev/null 2>&1; then
+        wp="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print((d.get("background") or {}).get("wallpaperPath",""))' "$HOME/.config/pigos/config.json" 2>/dev/null || true)"
+        [ -n "$wp" ] && [ -f "$wp" ] && { printf '%s\n' "$wp"; return 0; }
+    fi
+    if [ -f "$HOME/.local/state/quickshell/user/generated/wallpaper/path.txt" ]; then
+        wp="$(head -n1 "$HOME/.local/state/quickshell/user/generated/wallpaper/path.txt" | tr -d '\r\n')"
+        [ -n "$wp" ] && [ -f "$wp" ] && { printf '%s\n' "$wp"; return 0; }
+    fi
+    return 1
+}
+
+reapply_user_theme() {
+    local target_wp="$1"
+    [ -n "$target_wp" ] && [ -f "$target_wp" ] || return 0
+
+    mkdir -p "$HOME/.config/pigos/wallpaper"
+    printf '%s\n' "$target_wp" > "$HOME/.config/pigos/wallpaper/current"
+
+    if [ -x "$HOME/.config/PigOS/theme/apply-theme.sh" ]; then
+        bash "$HOME/.config/PigOS/theme/apply-theme.sh" "$target_wp" >/dev/null 2>&1 || true
+    fi
+
+    if command -v matugen >/dev/null 2>&1 && [ -f "$HOME/.config/matugen/config.toml" ]; then
+        local pigos_mode="dark" pigos_scheme="scheme-tonal-spot" pigos_seed=""
+        local scheme_py="$HOME/.config/quickshell/pigos/scripts/colors/scheme_for_image.py"
+        local venv_py="$HOME/.local/state/quickshell/.venv/bin/python"
+        if command -v gsettings >/dev/null 2>&1; then
+            if [ "$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null | tr -d "'")" = "prefer-light" ]; then
+                pigos_mode="light"
+            fi
+        fi
+        if [ -f "$scheme_py" ] && [ -x "$venv_py" ]; then
+            pigos_scheme="$("$venv_py" "$scheme_py" "$target_wp" 2>/dev/null | tr -d '\n' || echo "scheme-tonal-spot")"
+            [ -z "$pigos_scheme" ] && pigos_scheme="scheme-tonal-spot"
+            pigos_seed="$("$venv_py" "$scheme_py" --seed-color "$target_wp" 2>/dev/null | tr -d '\n' || true)"
+        fi
+        if [[ "$pigos_seed" =~ ^#[A-Fa-f0-9]{6}$ ]]; then
+            matugen color hex "$pigos_seed" --mode "$pigos_mode" --type "$pigos_scheme" >/dev/null 2>&1 || true
+        else
+            matugen image "$target_wp" --source-color-index 0 --mode "$pigos_mode" --type "$pigos_scheme" >/dev/null 2>&1 || true
+        fi
+    fi
+}
+
 run_apply() {
-    local local_sha remote_sha
+    local local_sha remote_sha saved_wallpaper=""
     local_sha="$(get_local_commit || true)"
     sync_repo_cache
     remote_sha="$(git -C "$CACHE_DIR" rev-parse HEAD)"
@@ -566,6 +616,8 @@ run_apply() {
         echo "[pigos-update] Already at latest commit (${remote_sha:0:7}). Use --force or --full to resync/upgrade."
         return 0
     fi
+
+    saved_wallpaper="$(resolve_active_wallpaper || true)"
 
     echo "[pigos-update] Applying PigOS update (${local_sha:0:7} -> ${remote_sha:0:7})..."
     create_snapshot_backup
@@ -591,7 +643,12 @@ run_apply() {
     if [ -d "$CACHE_DIR/config/pigos" ]; then
         mkdir -p "$HOME/.config/pigos"
         if command -v rsync >/dev/null 2>&1; then
-            rsync -a --exclude='config.json' "$CACHE_DIR/config/pigos/" "$HOME/.config/pigos/"
+            rsync -a \
+                --exclude='config.json' \
+                --exclude='wallpaper/current' \
+                --exclude='theme/current' \
+                --exclude='theme/colors*' \
+                "$CACHE_DIR/config/pigos/" "$HOME/.config/pigos/"
         else
             for item in "$CACHE_DIR/config/pigos/"*; do
                 [ "$(basename "$item")" = "config.json" ] && continue
@@ -642,6 +699,11 @@ run_apply() {
     chmod +x "$HOME/.config/PigOS/theme/"*.sh "$HOME/.config/PigOS/theme/"*.py 2>/dev/null || true
     chmod +x "$HOME/.config/PigOS/launcher/"*.sh "$HOME/.config/PigOS/launcher/"*.py 2>/dev/null || true
     chmod +x "$HOME/.config/quickshell/"*.sh "$HOME/.config/quickshell/scripts/"* 2>/dev/null || true
+
+    if [ -n "$saved_wallpaper" ]; then
+        echo "[pigos-update] Restoring Material You theme for $(basename "$saved_wallpaper")..."
+        reapply_user_theme "$saved_wallpaper"
+    fi
 
     printf '%s\n' "$remote_sha" > "$STATE_FILE"
     printf '%s\n' "$remote_sha" > "$STATE_DIR/last_notified_commit"
