@@ -570,7 +570,7 @@ ContentPage {
                 }
                 StyledText {
                     font.pixelSize: Appearance.font.pixelSize.normal
-                    text: SystemInfo.homeUrl
+                    text: "https://github.com/krreeshhh/PigOS"
                     textFormat: Text.MarkdownText
                     onLinkActivated: (link) => {
                         Qt.openUrlExternally(link)
@@ -588,96 +588,29 @@ ContentPage {
                 materialIcon: "auto_stories"
                 mainText: Translation.tr("Documentation")
                 onClicked: {
-                    Qt.openUrlExternally(SystemInfo.documentationUrl)
+                    Qt.openUrlExternally("https://github.com/krreeshhh/PigOS#readme")
                 }
             }
             RippleButtonWithIcon {
                 materialIcon: "support"
                 mainText: Translation.tr("Help & Support")
                 onClicked: {
-                    Qt.openUrlExternally(SystemInfo.supportUrl)
+                    Qt.openUrlExternally("https://github.com/krreeshhh/PigOS/discussions")
                 }
             }
             RippleButtonWithIcon {
                 materialIcon: "bug_report"
                 mainText: Translation.tr("Report a Bug")
                 onClicked: {
-                    Qt.openUrlExternally(SystemInfo.bugReportUrl)
+                    Qt.openUrlExternally("https://github.com/krreeshhh/PigOS/issues")
                 }
             }
             RippleButtonWithIcon {
                 materialIcon: "policy"
                 materialIconFill: false
-                mainText: Translation.tr("Privacy Policy")
+                mainText: Translation.tr("License")
                 onClicked: {
-                    Qt.openUrlExternally(SystemInfo.privacyPolicyUrl)
-                }
-            }
-        }
-    }
-
-    ContentSection {
-        icon: "folder_managed"
-        title: Translation.tr("PigOS")
-
-        RowLayout {
-            Layout.alignment: Qt.AlignHCenter
-            spacing: 20
-            Layout.topMargin: 10
-            Layout.bottomMargin: 10
-            IconImage {
-                implicitSize: 80
-                source: Quickshell.iconPath("pigos")
-            }
-            ColumnLayout {
-                Layout.alignment: Qt.AlignVCenter
-                StyledText {
-                    text: Translation.tr("PigOS")
-                    font.pixelSize: Appearance.font.pixelSize.title
-                }
-                StyledText {
-                    text: "https://github.com/krreeshhh/PigOS"
-                    font.pixelSize: Appearance.font.pixelSize.normal
-                    textFormat: Text.MarkdownText
-                    onLinkActivated: (link) => {
-                        Qt.openUrlExternally(link)
-                    }
-                    PointingHandLinkHover {}
-                }
-            }
-        }
-
-        Flow {
-            Layout.fillWidth: true
-            spacing: 5
-
-            RippleButtonWithIcon {
-                materialIcon: "auto_stories"
-                mainText: Translation.tr("Documentation")
-                onClicked: {
-                    Qt.openUrlExternally("https://github.com/krreeshhh/PigOS")
-                }
-            }
-            RippleButtonWithIcon {
-                materialIcon: "adjust"
-                materialIconFill: false
-                mainText: Translation.tr("Issues")
-                onClicked: {
-                    Qt.openUrlExternally("https://github.com/krreeshhh/PigOS/issues")
-                }
-            }
-            RippleButtonWithIcon {
-                materialIcon: "forum"
-                mainText: Translation.tr("Discussions")
-                onClicked: {
-                    Qt.openUrlExternally("https://github.com/krreeshhh/PigOS/discussions")
-                }
-            }
-            RippleButtonWithIcon {
-                materialIcon: "favorite"
-                mainText: Translation.tr("Donate")
-                onClicked: {
-                    Qt.openUrlExternally("https://github.com/krreeshhh/PigOS")
+                    Qt.openUrlExternally("https://github.com/krreeshhh/PigOS/blob/main/LICENSE")
                 }
             }
         }
