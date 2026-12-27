@@ -503,6 +503,8 @@ run_sudo_cmd() {
     export SUDO_ASKPASS="${SUDO_ASKPASS:-$HOME/.local/bin/mechanic-askpass}"
     if sudo -n true 2>/dev/null; then
         sudo "$@"
+    elif [ -t 0 ] && [ -t 1 ]; then
+        sudo "$@"
     elif [ -x "$SUDO_ASKPASS" ]; then
         sudo -A "$@"
     else
