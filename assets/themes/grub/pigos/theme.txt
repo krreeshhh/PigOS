@@ -46,23 +46,22 @@ terminal-border: "0"
     align = "center"
 }
 
-# Borderless Floating Pills (No outer menu_box)
+# Borderless Centered Boot Menu (Typographic contrast, no selection box)
 + boot_menu {
-    left = 34%
-    top = 40%
-    width = 32%
+    left = 41%
+    top = 42%
+    width = 24%
     height = 26%
     item_font = "Google Sans Flex Regular 16"
     selected_item_font = "Google Sans Flex Bold 16"
-    item_color = "#cbc5ca"
+    item_color = "#7a767c"
     selected_item_color = "#ffffff"
-    item_height = 22
-    item_padding = 8
-    item_spacing = 28
+    item_height = 28
+    item_padding = 4
+    item_spacing = 16
     icon_width = 20
     icon_height = 20
-    item_icon_space = 16
-    selected_item_pixmap_style = "select_*.png"
+    item_icon_space = 14
     scrollbar = false
 }
 

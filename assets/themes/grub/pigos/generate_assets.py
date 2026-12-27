@@ -122,6 +122,34 @@ def create_slim_bar_3slice(name, width, total_h, bar_h, fill_color, border_color
         pimg.save(os.path.join(BASE_DIR, f"{name}_{part}.png"), "PNG")
 
 
+def load_transparent_pigos_logo(size_px):
+    """Load the official PigOS pixel logo with transparent background (cropping empty margins)."""
+    candidates = [
+        os.path.abspath(os.path.join(BASE_DIR, "..", "..", "..", "..", "ISO", "calamares", "branding", "pigos", "logo-clean.png")),
+        os.path.abspath(os.path.join(BASE_DIR, "..", "..", "..", "logos", "pigos-icon.png")),
+    ]
+    for path in candidates:
+        if os.path.isfile(path):
+            im = Image.open(path).convert("RGBA")
+            # Strip dark solid background if using pigos-icon.png
+            px = im.load()
+            w, h = im.size
+            for y in range(h):
+                for x in range(w):
+                    r, g, b, a = px[x, y]
+                    if a > 0 and r < 35 and g < 35 and b < 35:
+                        px[x, y] = (0, 0, 0, 0)
+            bbox = im.getbbox()
+            if bbox:
+                im = im.crop(bbox)
+            # Pad slightly into a square before resizing
+            side = max(im.size)
+            sq = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+            sq.alpha_composite(im, ((side - im.width) // 2, (side - im.height) // 2))
+            return sq.resize((size_px, size_px), Image.Resampling.NEAREST)
+    return draw_pig_emblem(size_px, color=(238, 234, 234, 255), stroke=4)
+
+
 def draw_pig_emblem(size_px, color=(238, 234, 234, 255), stroke=4):
     """Draw a clean vector geometric line-art PigOS emblem (4x supersampled)."""
     s = size_px * 4
@@ -260,13 +288,13 @@ def generate_all():
     print("Generating Concept 3 PigOS GRUB theme assets...")
     generate_background()
 
-    # Crisp 84x84 white geometric pig emblem for top header
-    draw_pig_emblem(84, color=(238, 234, 234, 255), stroke=4).save(
+    # Official PigOS pixel logo with transparent background for top header
+    load_transparent_pigos_logo(84).save(
         os.path.join(BASE_DIR, "logo.png"), "PNG"
     )
 
-    # Monochrome 20x20 menu icons
-    draw_pig_emblem(20, color=(238, 234, 234, 255), stroke=2).save(
+    # 20x20 menu icons
+    load_transparent_pigos_logo(20).save(
         os.path.join(ICONS_DIR, "pigos.png"), "PNG"
     )
     draw_icon_settings(20, color=(203, 197, 202, 255)).save(
@@ -275,25 +303,14 @@ def generate_all():
     uefi_icon = draw_icon_uefi(20, color=(203, 197, 202, 255))
     uefi_icon.save(os.path.join(ICONS_DIR, "uefi-firmware.png"), "PNG")
     uefi_icon.save(os.path.join(ICONS_DIR, "uefi.png"), "PNG")
-    # Also unify generic/linux/default icons to monochrome
-    draw_pig_emblem(20, color=(203, 197, 202, 255), stroke=2).save(
+    load_transparent_pigos_logo(20).save(
         os.path.join(ICONS_DIR, "linux.png"), "PNG"
     )
-    draw_pig_emblem(20, color=(203, 197, 202, 255), stroke=2).save(
+    load_transparent_pigos_logo(20).save(
         os.path.join(ICONS_DIR, "gnu-linux.png"), "PNG"
     )
     draw_icon_settings(20, color=(203, 197, 202, 255)).save(
         os.path.join(ICONS_DIR, "default.png"), "PNG"
-    )
-
-    # Selected floating pill: #242324 fill + crisp 2px #e6e1e1 border (10px radius, 28x28 -> clean 42px pill)
-    create_9slice(
-        name="select",
-        size=(28, 28),
-        radius=10,
-        fill_color=(36, 35, 36, 235),
-        border_color=(230, 225, 225, 255),
-        border_width=2,
     )
 
     # Terminal box
