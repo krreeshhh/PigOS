@@ -462,11 +462,44 @@ repair_nvidia_stack() {
     fi
 }
 
+needs_utf8_locale_fix() {
+    [ -f /etc/locale.conf ] || return 1
+    local line val
+    while IFS= read -r line; do
+        [[ "$line" =~ ^(LANG|LC_[A-Z_]+)=([^[:space:]]+)$ ]] || continue
+        val="${BASH_REMATCH[2]}"
+        [[ "$val" == *.UTF-8 || "$val" == *.utf8 || "$val" == C* || "$val" == POSIX ]] && continue
+        if locale -a 2>/dev/null | grep -qx "${val}.utf8"; then
+            return 0
+        fi
+    done < /etc/locale.conf
+    return 1
+}
+
+fix_utf8_locale() {
+    needs_utf8_locale_fix || return 0
+    echo "[pigos-update] Normalizing /etc/locale.conf to UTF-8..."
+    [ -f /etc/locale.conf.bak-pigos-locale ] || run_sudo_cmd cp -a /etc/locale.conf /etc/locale.conf.bak-pigos-locale
+    local line key val
+    while IFS= read -r line; do
+        [[ "$line" =~ ^(LANG|LC_[A-Z_]+)=([^[:space:]]+)$ ]] || continue
+        key="${BASH_REMATCH[1]}"
+        val="${BASH_REMATCH[2]}"
+        [[ "$val" == *.UTF-8 || "$val" == *.utf8 || "$val" == C* || "$val" == POSIX ]] && continue
+        if locale -a 2>/dev/null | grep -qx "${val}.utf8"; then
+            run_sudo_cmd sed -i "s|^${key}=${val}$|${key}=${val}.UTF-8|" /etc/locale.conf
+        fi
+    done < /etc/locale.conf
+}
+
 needs_system_sync() {
     [ "$WITH_SYSTEM" = "true" ] && return 0
     [ "$WITH_SYSTEM" = "false" ] && return 1
 
     if needs_nvidia_repair; then
+        return 0
+    fi
+    if needs_utf8_locale_fix; then
         return 0
     fi
 
@@ -554,6 +587,7 @@ sync_system_layer() {
     fi
 
     repair_nvidia_stack
+    fix_utf8_locale
 }
 
 resolve_active_wallpaper() {
