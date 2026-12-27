@@ -1,12 +1,9 @@
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
   "logo": {
-    "type": "file",
-    "source": "__HOME__/.config/fastfetch/pigos.txt",
-    "color": {
-      "1": "38;2;173;144;212",
-      "2": "38;2;187;168;213"
-    },
+    "type": "kitty",
+    "source": "__HOME__/.local/share/icons/hicolor/256x256/apps/pigos-logo.png",
+    "width": 28,
     "padding": {
       "top": 1,
       "right": 3

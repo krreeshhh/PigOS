@@ -22,7 +22,7 @@ WITH_SYSTEM="auto"
 FULL_UPGRADE="false"
 
 USER_CONFIG_DIRS=(
-    "hypr" "quickshell" "pigos" "dunst" "ghostty" "yazi" "clipse" "fastfetch"
+    "hypr" "quickshell" "pigos" "dunst" "ghostty" "yazi" "clipse"
     "gtk-3.0" "gtk-4.0" "environment.d" "herdr" "matugen" "wireplumber"
     "autostart" "systemd/user"
 )
@@ -628,7 +628,7 @@ run_apply() {
 
     mkdir -p "$HOME/.config" "$HOME/.local/bin" "$HOME/.local/share/applications" "$HOME/.local/share/icons" "$HOME/.wallpaper" "$STATE_DIR"
 
-    local sync_dirs=("hypr" "quickshell" "dunst" "ghostty" "yazi" "clipse" "fastfetch" "gtk-3.0" "gtk-4.0" "environment.d" "herdr" "matugen" "wireplumber" "autostart")
+    local sync_dirs=("hypr" "quickshell" "dunst" "ghostty" "yazi" "clipse" "gtk-3.0" "gtk-4.0" "environment.d" "herdr" "matugen" "wireplumber" "autostart")
     for d in "${sync_dirs[@]}"; do
         if [ -d "$CACHE_DIR/config/$d" ]; then
             mkdir -p "$HOME/.config/$d"
