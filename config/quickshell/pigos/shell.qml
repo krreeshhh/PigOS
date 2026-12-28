@@ -24,6 +24,7 @@ ShellRoot {
     // Stuff for every panel family
     ReloadPopup {}
     WebAppManagerPopup {}
+    PigosUpdateWindow {}
 
     Component.onCompleted: {
         MaterialThemeLoader.reapplyTheme()

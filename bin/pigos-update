@@ -20,6 +20,7 @@ FORCE_SYNC="false"
 RELOAD_SHELL="true"
 WITH_SYSTEM="auto"
 FULL_UPGRADE="false"
+PROGRESS_OUT="false"
 
 USER_CONFIG_DIRS=(
     "hypr" "quickshell" "pigos" "dunst" "ghostty" "yazi" "clipse" "fastfetch"
@@ -46,6 +47,7 @@ Options:
   --with-system     Force sync of /etc rules, GRUB theme, and missing packages
   --user-only       Only update user configs, binaries, and Quickshell (no sudo)
   --no-reload       Do not restart Quickshell after apply/rollback
+  --progress        Emit machine-readable [pigos-progress] lines for GUI updaters
   --init-commit SHA Record SHA as the currently installed PigOS commit
   -h, --help        Show this help message
 EOF
@@ -63,6 +65,7 @@ while [[ $# -gt 0 ]]; do
         --with-system) WITH_SYSTEM="true"; shift ;;
         --user-only) WITH_SYSTEM="false"; FULL_UPGRADE="false"; shift ;;
         --no-reload) RELOAD_SHELL="false"; shift ;;
+        --progress) PROGRESS_OUT="true"; shift ;;
         --init-commit)
             mkdir -p "$STATE_DIR"
             printf '%s\n' "${2:-}" > "$STATE_FILE"
@@ -72,6 +75,14 @@ while [[ $# -gt 0 ]]; do
         *) echo "Unknown option: $1" >&2; usage; exit 1 ;;
     esac
 done
+
+emit_progress() {
+    local pct="$1"
+    local msg="$2"
+    if [ "$PROGRESS_OUT" = "true" ]; then
+        printf '[pigos-progress] %s %s\n' "$pct" "$msg"
+    fi
+}
 
 get_local_commit() {
     if [ -s "$STATE_FILE" ]; then
@@ -244,6 +255,7 @@ run_rollback() {
     fi
 
     echo "[pigos-update] Rolling back configs from $snap..."
+    emit_progress 15 "Rolling back configs from backup..."
     for d in "${USER_CONFIG_DIRS[@]}"; do
         if [ -d "$snap/.config/$d" ]; then
             rm -rf "$HOME/.config/$d"
@@ -263,7 +275,9 @@ run_rollback() {
         cp -a "$snap/.state/installed_commit" "$STATE_FILE"
     fi
 
+    emit_progress 80 "Reloading desktop session..."
     reload_desktop_session
+    emit_progress 100 "Rollback complete"
     echo "[pigos-update] Rollback complete."
     if command -v notify-send >/dev/null 2>&1; then
         notify-send -a "PigOS Updater" -i "edit-undo" \
@@ -547,9 +561,14 @@ run_sudo_cmd() {
 
 sync_system_layer() {
     echo "[pigos-update] Syncing packages, system rules, and boot themes..."
+    emit_progress 30 "Checking system packages..."
     if [ "$FULL_UPGRADE" = "true" ]; then
         echo "[pigos-update] Upgrading Arch packages first (pacman -Syu) to stay compatible with latest configs..."
-        run_sudo_cmd pacman -Syu --noconfirm || true
+        emit_progress 35 "Upgrading Arch packages (pacman -Syu)..."
+        if ! run_sudo_cmd pacman -Syu --noconfirm; then
+            echo "[pigos-update] ERROR: pacman -Syu failed." >&2
+            return 1
+        fi
     fi
 
     local missing_pkgs=()
@@ -560,8 +579,14 @@ sync_system_layer() {
         done < "$CACHE_DIR/packages/pacman-runtime.txt"
     fi
     if [ "${#missing_pkgs[@]}" -gt 0 ]; then
-        run_sudo_cmd pacman -S --needed --noconfirm "${missing_pkgs[@]}" || true
+        emit_progress 55 "Installing missing runtime packages..."
+        if ! run_sudo_cmd pacman -S --needed --noconfirm "${missing_pkgs[@]}"; then
+            echo "[pigos-update] ERROR: Failed to install runtime packages: ${missing_pkgs[*]}" >&2
+            return 1
+        fi
     fi
+
+    emit_progress 65 "Syncing system rules and boot themes..."
 
     if [ -f "$CACHE_DIR/system/etc/modules-load.d/uinput.conf" ]; then
         run_sudo_cmd mkdir -p /etc/modules-load.d
@@ -586,6 +611,7 @@ sync_system_layer() {
         fi
     fi
 
+    emit_progress 72 "Checking NVIDIA and locale configuration..."
     repair_nvidia_stack
     fix_utf8_locale
 }
@@ -643,10 +669,12 @@ reapply_user_theme() {
 run_apply() {
     local local_sha remote_sha saved_wallpaper=""
     local_sha="$(get_local_commit || true)"
+    emit_progress 5 "Fetching latest PigOS repository..."
     sync_repo_cache
     remote_sha="$(git -C "$CACHE_DIR" rev-parse HEAD)"
 
     if [ "$FORCE_SYNC" != "true" ] && [ "$FULL_UPGRADE" != "true" ] && [ -n "$local_sha" ] && [ "$local_sha" = "$remote_sha" ]; then
+        emit_progress 100 "Already at latest commit (${remote_sha:0:7})"
         echo "[pigos-update] Already at latest commit (${remote_sha:0:7}). Use --force or --full to resync/upgrade."
         return 0
     fi
@@ -654,11 +682,15 @@ run_apply() {
     saved_wallpaper="$(resolve_active_wallpaper || true)"
 
     echo "[pigos-update] Applying PigOS update (${local_sha:0:7} -> ${remote_sha:0:7})..."
+    emit_progress 15 "Creating configuration backup snapshot..."
     create_snapshot_backup
 
+    emit_progress 25 "Checking system layer..."
     if needs_system_sync; then
         sync_system_layer
     fi
+
+    emit_progress 75 "Syncing desktop configurations..."
 
     mkdir -p "$HOME/.config" "$HOME/.local/bin" "$HOME/.local/share/applications" "$HOME/.local/share/icons" "$HOME/.wallpaper" "$STATE_DIR"
 
@@ -703,6 +735,7 @@ run_apply() {
     [ -f "$CACHE_DIR/config/kdeglobals" ] && cp -f "$CACHE_DIR/config/kdeglobals" "$HOME/.config/kdeglobals"
     [ -f "$CACHE_DIR/config/mimeapps.list" ] && cp -f "$CACHE_DIR/config/mimeapps.list" "$HOME/.config/mimeapps.list"
 
+    emit_progress 85 "Syncing binaries, agents, and assets..."
     local updater_updated="false"
     if [ -d "$CACHE_DIR/bin" ]; then
         if [ -f "$CACHE_DIR/bin/pigos-update" ] && [ -f "$HOME/.local/bin/pigos-update" ]; then
@@ -725,6 +758,7 @@ run_apply() {
         cp -rf "$CACHE_DIR/assets/share/icons/." "$HOME/.local/share/icons/"
     fi
 
+    emit_progress 90 "Updating paths and permissions..."
     find "$HOME/.config" "$HOME/.local" -type f \
         \( -name "*.qml" -o -name "*.json" -o -name "*.conf" -o -name "*.lua" -o -name "*.service" -o -name "*.sh" -o -name "*.py" -o -name "*.desktop" -o -name "current" \) \
         -exec sed -i -e "s|__HOME__|${HOME}|g" {} + 2>/dev/null || true
@@ -735,6 +769,7 @@ run_apply() {
     chmod +x "$HOME/.config/quickshell/"*.sh "$HOME/.config/quickshell/scripts/"* 2>/dev/null || true
 
     if [ -n "$saved_wallpaper" ]; then
+        emit_progress 95 "Restoring Material You theme..."
         echo "[pigos-update] Restoring Material You theme for $(basename "$saved_wallpaper")..."
         reapply_user_theme "$saved_wallpaper"
     fi
@@ -743,18 +778,22 @@ run_apply() {
     printf '%s\n' "$remote_sha" > "$STATE_DIR/last_notified_commit"
 
     if [ "$updater_updated" = "true" ] && [ "${PIGOS_UPDATE_REEXEC:-0}" != "1" ] && [ "$WITH_SYSTEM" != "false" ] && [ -x "$HOME/.local/bin/pigos-update" ]; then
+        emit_progress 96 "Re-running with updated pigos-update..."
         echo "[pigos-update] Re-running with updated pigos-update to apply system checks..."
         local reexec_args=("--apply" "--force")
         [ "$WITH_SYSTEM" = "true" ] && reexec_args+=("--with-system")
         [ "$RELOAD_SHELL" = "false" ] && reexec_args+=("--no-reload")
+        [ "$PROGRESS_OUT" = "true" ] && reexec_args+=("--progress")
         exec env PIGOS_UPDATE_REEXEC=1 "$HOME/.local/bin/pigos-update" "${reexec_args[@]}"
     fi
 
+    emit_progress 98 "Reloading desktop session..."
     reload_desktop_session
 
     local short_sha summary
     short_sha="${remote_sha:0:7}"
     summary="$(git -C "$CACHE_DIR" log -1 --format=%s 2>/dev/null || true)"
+    emit_progress 100 "Updated to ${short_sha}"
     echo "[pigos-update] Updated successfully to ${short_sha}${summary:+ ($summary)}."
     if command -v notify-send >/dev/null 2>&1; then
         notify-send -a "PigOS Updater" -i "system-software-update" \

@@ -258,30 +258,43 @@ Item {
                 }
             }
             QuickToggleButton {
-                toggled: PigosUpdates.updateAvailable || PigosUpdates.updating || PigosUpdates.outdatedDesktopPkgs.length > 0
-                buttonIcon: PigosUpdates.updating ? "sync" : (PigosUpdates.updateAvailable ? "system_update_alt" : "update")
+                toggled: PigosUpdates.updateAvailable || PigosUpdates.updating || PigosUpdates.updateFailed || PigosUpdates.outdatedDesktopPkgs.length > 0
+                buttonIcon: PigosUpdates.updating
+                    ? "sync"
+                    : (PigosUpdates.updateFailed
+                        ? "error"
+                        : (PigosUpdates.updateAvailable ? "system_update_alt" : "update"))
                 onClicked: {
-                    if ((PigosUpdates.updateAvailable || PigosUpdates.outdatedDesktopPkgs.length > 0) && !PigosUpdates.updating) {
+                    if (PigosUpdates.updating || PigosUpdates.updateFailed) {
+                        PigosUpdates.toggleProgressWindow();
+                    } else if (PigosUpdates.updateAvailable || PigosUpdates.outdatedDesktopPkgs.length > 0) {
                         PigosUpdates.applyUpdate(PigosUpdates.outdatedDesktopPkgs.length > 0);
-                    } else if (!PigosUpdates.checking && !PigosUpdates.updating) {
+                    } else if (!PigosUpdates.checking) {
                         PigosUpdates.check(true);
                     }
                 }
                 altAction: () => {
                     if (!PigosUpdates.updating) {
                         PigosUpdates.applyUpdate(true);
+                    } else {
+                        PigosUpdates.openProgressWindow();
                     }
                 }
                 StyledToolTip {
                     text: PigosUpdates.updating
-                        ? Translation.tr("Updating PigOS...")
-                        : (PigosUpdates.updateAvailable
-                            ? Translation.tr("PigOS update available (%1)%2\nLMB to apply update\nRMB for full pacman -Syu + config sync").arg(PigosUpdates.summary || PigosUpdates.remoteCommit).arg(PigosUpdates.outdatedDesktopPkgs ? `\nOutdated packages: ${PigosUpdates.outdatedDesktopPkgs}` : "")
-                            : (PigosUpdates.checking
-                                ? Translation.tr("Checking for PigOS updates...")
-                                : (PigosUpdates.outdatedDesktopPkgs
-                                    ? Translation.tr("Outdated desktop packages: %1\nLMB/RMB for full pacman -Syu + config sync").arg(PigosUpdates.outdatedDesktopPkgs)
-                                    : Translation.tr("PigOS up to date (%1)\nLMB to check for updates\nRMB for full pacman -Syu + config sync").arg(PigosUpdates.localCommit || "main"))))
+                        ? Translation.tr("Updating PigOS... %1%%2\nLMB to toggle progress window")
+                            .arg(PigosUpdates.progress)
+                            .arg(PigosUpdates.statusText ? `\n${PigosUpdates.statusText}` : "")
+                        : (PigosUpdates.updateFailed
+                            ? Translation.tr("PigOS update failed\n%1\nLMB to view error log\nRMB to retry full update")
+                                .arg(PigosUpdates.statusText || Translation.tr("Check logs for details"))
+                            : (PigosUpdates.updateAvailable
+                                ? Translation.tr("PigOS update available (%1)%2\nLMB to apply update\nRMB for full pacman -Syu + config sync").arg(PigosUpdates.summary || PigosUpdates.remoteCommit).arg(PigosUpdates.outdatedDesktopPkgs ? `\nOutdated packages: ${PigosUpdates.outdatedDesktopPkgs}` : "")
+                                : (PigosUpdates.checking
+                                    ? Translation.tr("Checking for PigOS updates...")
+                                    : (PigosUpdates.outdatedDesktopPkgs
+                                        ? Translation.tr("Outdated desktop packages: %1\nLMB/RMB for full pacman -Syu + config sync").arg(PigosUpdates.outdatedDesktopPkgs)
+                                        : Translation.tr("PigOS up to date (%1)\nLMB to check for updates\nRMB for full pacman -Syu + config sync").arg(PigosUpdates.localCommit || "main")))))
                 }
             }
             QuickToggleButton {
