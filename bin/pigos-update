@@ -752,10 +752,43 @@ run_apply() {
         cp -rn "$CACHE_DIR/assets/wallpapers/." "$HOME/.wallpaper/" 2>/dev/null || true
     fi
     if [ -d "$CACHE_DIR/assets/share/applications" ]; then
-        cp -rf "$CACHE_DIR/assets/share/applications/." "$HOME/.local/share/applications/"
+        for app_file in "$CACHE_DIR/assets/share/applications/"*; do
+            [ -e "$app_file" ] || continue
+            local app_base target_app
+            app_base="$(basename "$app_file")"
+            target_app="$HOME/.local/share/applications/$app_base"
+            if [[ "$app_base" == webapp-*.desktop ]] && [ -f "$target_app" ] && grep -q '^Hidden=true$' "$target_app" 2>/dev/null; then
+                continue
+            fi
+            cp -rf "$app_file" "$target_app"
+        done
     fi
     if [ -d "$CACHE_DIR/assets/share/icons" ]; then
         cp -rf "$CACHE_DIR/assets/share/icons/." "$HOME/.local/share/icons/"
+    fi
+    if [ -d "$CACHE_DIR/assets/hypr-pip" ]; then
+        mkdir -p "$HOME/.local/share/hypr-pip"
+        cp -rf "$CACHE_DIR/assets/hypr-pip/." "$HOME/.local/share/hypr-pip/"
+        local pip_ext_path="$HOME/.local/share/hypr-pip/extension"
+        if [ -d "$pip_ext_path" ]; then
+            for flag_file in \
+                "$HOME/.config/brave-origin-flags.conf" \
+                "$HOME/.config/brave-flags.conf" \
+                "$HOME/.config/chromium-flags.conf" \
+                "$HOME/.config/chrome-flags.conf" \
+                "$HOME/.config/helium-flags.conf"; do
+                mkdir -p "$(dirname "$flag_file")"
+                if [ -f "$flag_file" ]; then
+                    if ! grep -q -- "--load-extension=" "$flag_file"; then
+                        echo "--load-extension=$pip_ext_path" >> "$flag_file"
+                    elif ! grep -q "$pip_ext_path" "$flag_file"; then
+                        sed -i "s|--load-extension=\([^ ]*\)|--load-extension=\1,$pip_ext_path|" "$flag_file"
+                    fi
+                else
+                    echo "--load-extension=$pip_ext_path" > "$flag_file"
+                fi
+            done
+        fi
     fi
 
     emit_progress 90 "Updating paths and permissions..."

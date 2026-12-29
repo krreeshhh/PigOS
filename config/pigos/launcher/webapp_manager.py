@@ -237,6 +237,7 @@ def list_webapps():
     webapps = []
     for f in glob.glob(os.path.join(DESKTOP_DIR, "webapp-*.desktop")):
         name, icon, url, cat = "", "", "", ""
+        is_hidden = False
         try:
             with open(f, "r", encoding="utf-8", errors="ignore") as file:
                 for line in file:
@@ -249,6 +250,10 @@ def list_webapps():
                         url = line.split("=", 1)[1]
                     elif line.startswith("X-WebApp-Category="):
                         cat = line.split("=", 1)[1]
+                    elif line in ("Hidden=true", "NoDisplay=true"):
+                        is_hidden = True
+            if is_hidden:
+                continue
             if name and url:
                 webapps.append({
                     "name": name,
@@ -264,12 +269,38 @@ def list_webapps():
 
 def remove_webapp_file(desktop_path):
     try:
-        app_id = os.path.splitext(os.path.basename(desktop_path))[0].replace("webapp-", "")
+        base_name = os.path.basename(desktop_path)
+        app_id = os.path.splitext(base_name)[0].replace("webapp-", "")
         icon_path = os.path.join(ICONS_DIR, f"{app_id}.png")
         if os.path.exists(desktop_path):
             os.remove(desktop_path)
         if os.path.exists(icon_path):
             os.remove(icon_path)
+
+        # If a system-wide default .desktop exists in /usr/share/applications,
+        # mask it per XDG Desktop Entry spec so it disappears from launchers.
+        sys_desktop = os.path.join("/usr/share/applications", base_name)
+        if os.path.exists(sys_desktop):
+            with open(desktop_path, "w", encoding="utf-8") as f:
+                f.write(
+                    "[Desktop Entry]\n"
+                    "Version=1.0\n"
+                    "Type=Application\n"
+                    f"Name={app_id}\n"
+                    "Hidden=true\n"
+                    "NoDisplay=true\n"
+                )
+
+        try:
+            subprocess.run(
+                ["update-desktop-database", DESKTOP_DIR],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=3
+            )
+        except Exception:
+            pass
+
         try:
             subprocess.Popen([
                 "notify-send",
